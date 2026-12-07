@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#edf3e9" />
+    <title>Behind Every Door</title>
+  </head>
+  <body>
+    <header><h1>Behind Every Door</h1></header>
+    <main id="scene" aria-label="Interactive illustrated 3D door"></main>
+    <nav id="reflection-tools" aria-label="Reflection tools" inert>
+      <button type="button" data-mode="stickers" aria-pressed="false" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14a2 2 0 0 1 2 2v9l-7 7H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z M14 21v-5a2 2 0 0 1 2-2h5"/></svg><span>Stickers</span></button>
+      <button type="button" data-mode="notes" aria-pressed="false" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14v18H5Z M8 8h8 M8 12h8 M8 16h5"/></svg><span>Notes</span></button>
+      <button type="button" data-mode="questions" aria-pressed="false" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 4h13v10H8l-4 3v-3H3Z M18 8h3v11h-3v3l-4-3h-4v-3"/></svg><span>Questions</span></button>
+      <button type="button" data-mode="encounter" class="reflection-back" hidden>Back</button>
+    </nav>
+    <aside id="introduction" aria-labelledby="character-title" aria-hidden="true">
+      <div class="panel-surface">
+      <div class="introduction-content">
+      <div class="encounter-view">
+        <button id="save-occupation" class="favorite-button" type="button" aria-label="Save The Lamplighter to My Scrapbook" aria-pressed="false">
+          <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M20.4 4.6a5.4 5.4 0 0 0-7.6 0L12 5.4l-.8-.8a5.4 5.4 0 0 0-7.6 7.6L12 20.6l8.4-8.4a5.4 5.4 0 0 0 0-7.6Z"/></svg>
+        </button>
+        <div class="exhibit-header">
+          <div class="exhibit-avatar"><img id="exhibit-avatar" alt="" width="60" height="60" /></div>
+          <div class="exhibit-heading">
+            <h2 id="character-title">The Lamplighter</h2>
+          </div>
+        </div>
+        <div id="save-status" class="save-status" role="status" aria-live="polite" aria-atomic="true"></div>
+        <div class="exhibit-pages"></div>
+        <nav class="exhibit-pagination" aria-label="Occupation pages"></nav>
+      </div>
+      <section class="reflection-view stickers-view" aria-hidden="true" inert>
+        <h2 id="stickers-title" tabindex="-1">Add a Sticker</h2>
+        <p id="sticker-hint" class="character-copy">Drag a sticker onto the door.</p>
+        <div class="sticker-grid" aria-label="Stickers"></div>
+        <button id="undo-sticker" type="button" disabled><span aria-hidden="true">&#8630;</span> Undo</button>
+      </section>
+      <section class="reflection-view notes-view" aria-hidden="true" inert>
+        <h2 id="notes-title" tabindex="-1">Leave a Note</h2>
+        <p id="note-hint" class="character-copy">Leave a little piece of your thoughts here.</p>
+        <div class="note-paper">
+          <textarea id="note-text" maxlength="160" rows="8" aria-label="Your note" aria-describedby="note-count" placeholder="Whatever is on your mind..."></textarea>
+          <span id="note-count">0 / 160</span>
+          <div id="note-ready" hidden aria-label="Drag your note onto the door"></div>
+        </div>
+        <div class="paper-colors" aria-label="Paper color">
+          <button type="button" data-paper="#f2e9c9" aria-label="Pastel yellow" aria-pressed="true" style="--swatch:#f2e9c9"></button>
+          <button type="button" data-paper="#e3dcf0" aria-label="Lavender" aria-pressed="false" style="--swatch:#e3dcf0"></button>
+          <button type="button" data-paper="#dce8da" aria-label="Sage green" aria-pressed="false" style="--swatch:#dce8da"></button>
+          <button type="button" data-paper="#f0dce2" aria-label="Soft pink" aria-pressed="false" style="--swatch:#f0dce2"></button>
+        </div>
+        <div class="note-actions">
+          <button type="button" id="finish-note" disabled>Finish writing</button>
+          <button type="button" id="edit-note" hidden>Edit note</button>
+          <button type="button" id="undo-note" disabled><span aria-hidden="true">&#8630;</span> Undo</button>
+        </div>
+      </section>
+      </div>
+      </div>
+    </aside>
+    <section id="questions-view" aria-label="Questions and conversation" aria-hidden="true" inert>
+      <p class="conversation-bubble user-bubble"></p>
+      <div class="conversation-bubble answer-bubble" role="button" tabindex="0" aria-label="Character answer. Activate to show the complete answer.">
+        <span class="answer-measure" aria-hidden="true"></span>
+        <span class="answer-text"></span>
+      </div>
+      <div class="thinking-bubble" aria-label="Thinking"><span></span><span></span><span></span></div>
+      <div class="question-choices"><p class="ask-again" hidden>Ask something else...</p><div class="question-options"></div><p class="conversation-disclaimer"></p></div>
+      <span class="conversation-status" role="status" aria-live="polite"></span>
+    </section>
+    <footer>
+      <button id="toggle" disabled>Loading the door…</button>
+      <p>Drag to look around <span>·</span> Scroll to move closer</p>
+      <p id="reflection-hint" hidden></p>
+      <p id="note-read-hint" hidden>Click a note to read it.</p>
+    </footer>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
