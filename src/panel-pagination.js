@@ -20,8 +20,9 @@ export function setupPanelPagination(panel, pages, archiveUrl) {
     if (page.photo) {
       const figure = element('figure', 'archive-photo');
       const image = element('img');
-      image.src = archiveUrl;
-      image.alt = 'A lamplighter tending a glowing gas street lamp at dusk';
+      image.loading = 'lazy'; image.fetchPriority = 'low'; image.decoding = 'async';
+      image.src = page.photoUrl || archiveUrl;
+      image.alt = page.photoAlt || 'A lamplighter tending a glowing gas street lamp at dusk';
       image.width = 1200;
       image.height = 630;
       figure.append(image);

@@ -1,12 +1,12 @@
 import { isOccupationSaved, toggleSavedOccupation } from './favorites.js';
 import { interactions } from './services/interaction-service.js';
 
-export function setupFavoriteControl(button, status, id) {
+export function setupFavoriteControl(button, status, id, title = 'The Lamplighter') {
   let dismiss;
   function sync() {
     const saved = isOccupationSaved(id);
     button.setAttribute('aria-pressed', String(saved));
-    button.setAttribute('aria-label', saved ? 'Remove The Lamplighter from My Scrapbook' : 'Save The Lamplighter to My Scrapbook');
+    button.setAttribute('aria-label', saved ? `Remove ${title} from My Scrapbook` : `Save ${title} to My Scrapbook`);
   }
   // These controls never dispatch input to the canvas or its OrbitControls.
   button.addEventListener('pointerdown', event => event.stopPropagation());

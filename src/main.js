@@ -1,18 +1,24 @@
 import * as THREE from 'three';
+import { sceneResources, prepareScene, installSceneCleanup } from './scene-resources.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import gsap from 'gsap';
 import { occupations } from './data/occupations.js';
 import { interactions } from './services/interaction-service.js';
 import { createNoteAsset } from './note-texture.js';
-const occupationId = 'lamplighter';
+import { resolveOccupation } from './data/occupation-config.js';
+import { createDoorGeometry, createCharacterEncounter } from './occupation-geometry.js';
+const occupationId = resolveOccupation(location.search);
+const occupation = occupations[occupationId];
+const cameraViews = occupation.cameras;
+const { characterHome, characterStanding, characterYaw, sampleEncounter } = createCharacterEncounter(occupation.character);
 const { doorImage: doorUrl, characterImage: lamplighterUrl, profileImage: profileUrl, archiveImage: archiveUrl } = occupations[occupationId];
-import { characterHome, characterStanding, characterYaw, sampleEncounter } from './encounter-path.js';
+
 import './style.css';
 import { setupFavoriteControl } from './favorite-control.js';
 import { setupPanelEffects } from './panel-effects.js';
 import { setupPanelPagination } from './panel-pagination.js';
-import { lamplighterPages } from './occupation-pages.js';
-import { cameraViews } from './camera-views.js';
+
+
 import { setupReflectionMode } from './reflection-mode.js';
 import { setupStickers } from './stickers.js';
 import { setupNotes } from './notes.js';
@@ -37,9 +43,10 @@ const container = document.querySelector('#scene');
 const button = document.querySelector('#toggle');
 const introduction = document.querySelector('#introduction');
 setupPanelEffects(introduction);
-document.querySelector('#exhibit-avatar').src = profileUrl;
-setupPanelPagination(introduction, lamplighterPages, archiveUrl);
-setupFavoriteControl(document.querySelector('#save-occupation'), document.querySelector('#save-status'), 'lamplighter');
+document.querySelector('#exhibit-avatar').fetchPriority = 'low';
+document.querySelector('#character-title').textContent = occupation.title;
+setupPanelPagination(introduction, occupation.pages, archiveUrl);
+setupFavoriteControl(document.querySelector('#save-occupation'), document.querySelector('#save-status'), occupationId, occupation.title);
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(cameraViews.encounter.fov, innerWidth / innerHeight, 0.1, 50);
 camera.position.fromArray(cameraViews.encounter.position);
@@ -65,43 +72,13 @@ const light = new THREE.DirectionalLight(0xfff4dc, 2.2);
 light.position.set(-3, 7, 5);
 scene.add(light);
 
-// Coordinates are traced approximately from the SINGLE flattened source image.
-// Both front faces share image-space UVs, preserving the artwork across the cut.
-const S = 0.0025;
-const X = px => (px - 540) * S;
-const Y = py => (1790 - py) * S;
-function arch(left, right, top, spring, bottom, Path = THREE.Shape) {
-  const p = new Path();
-  const center = (left + right) / 2;
-  const radius = (right - left) / 2;
-  const rise = spring - top;
-  const k = 0.5522848;
-  p.moveTo(X(left), Y(bottom));
-  p.lineTo(X(right), Y(bottom));
-  p.lineTo(X(right), Y(spring));
-  p.bezierCurveTo(X(right), Y(spring - k * rise), X(center + k * radius), Y(top), X(center), Y(top));
-  p.bezierCurveTo(X(center - k * radius), Y(top), X(left), Y(spring - k * rise), X(left), Y(spring));
-  p.closePath();
-  return p;
-}
-function mapImageUVs(geometry, image) {
-  const positions = geometry.attributes.position;
-  const uv = geometry.attributes.uv;
-  for (let i = 0; i < positions.count; i++) {
-    uv.setXY(i, (positions.getX(i) / S + 540) / image.width,
-      1 - (1790 - positions.getY(i) / S) / image.height);
-  }
-  uv.needsUpdate = true;
-}
-const panelShape = arch(254, 830, 110, 440, 1780);
-const outerShape = arch(217, 863, 72, 440, 1790);
-outerShape.holes.push(arch(254, 830, 110, 440, 1780, THREE.Path));
-const edgeMaterial = new THREE.MeshStandardMaterial({ color: 0x9fc7b6, roughness: 0.65 });
+const { panelShape, outerShape, hingeX, width: doorWidth, opening, mapImageUVs } = createDoorGeometry(occupation.door);
+const edgeMaterial = new THREE.MeshStandardMaterial({ color: occupation.door.color, roughness: 0.65 });
 
 // Local x=0 is the left vertical hinge axis. Translating the geometry, rather
 // than centering the pivot, keeps every point on that edge fixed during rotation.
 const hinge = new THREE.Group();
-hinge.position.set(X(254), 0, 0.04);
+hinge.position.set(hingeX, 0, 0.04);
 scene.add(hinge);
 let panel;
 let isOpen = false;
@@ -129,7 +106,7 @@ function showAssetError(message) {
   console.error(message);
 }
 
-new THREE.TextureLoader().load(lamplighterUrl, texture => {
+const characterReady = sceneResources.texture(lamplighterUrl).then(texture => {
   texture.colorSpace = THREE.SRGBColorSpace;
   texture.anisotropy = renderer.capabilities.getMaxAnisotropy();
   // Inspect alpha, not a guessed background color. Keep the entire illustration;
@@ -158,10 +135,9 @@ new THREE.TextureLoader().load(lamplighterUrl, texture => {
   }
   if (!transparentPixels || bottom < top) {
     texture.dispose();
-    showAssetError('The character needs a visible figure with a transparent background.');
-    return;
+    throw new Error('The character needs a visible figure with a transparent background.');
   }
-  const height = 4 * canvas.height / (bottom - top + 1);
+  const height = occupation.character.height * canvas.height / (bottom - top + 1);
   const material = new THREE.MeshBasicMaterial({
     map: texture, transparent: true, side: THREE.DoubleSide,
     depthTest: true, depthWrite: false, alphaTest: 0.005, toneMapped: false, opacity: 0.42,
@@ -174,20 +150,21 @@ new THREE.TextureLoader().load(lamplighterUrl, texture => {
     const y = Math.min(canvas.height - 1, Math.max(0, Math.floor((1 - uv.y) * canvas.height)));
     return data[(y * canvas.width + x) * 4 + 3] / 255;
   };
+  figure.position.x = occupation.character.centerAlpha ? (0.5 - (left + right) / 2 / canvas.width) * height * canvas.width / canvas.height : 0;
   figure.position.y = (bottom / canvas.height - 0.5) * height;
   character = new THREE.Group();
   character.add(figure);
   character.rotation.y = characterYaw;
   character.position.copy(characterHome);
   characterBounds = {
-    left: (left / canvas.width - 0.5) * height * canvas.width / canvas.height,
-    right: (right / canvas.width - 0.5) * height * canvas.width / canvas.height,
-    height: 4,
+    left: (left / canvas.width - 0.5) * height * canvas.width / canvas.height + figure.position.x,
+    right: (right / canvas.width - 0.5) * height * canvas.width / canvas.height + figure.position.x,
+    height: occupation.character.height,
   };
   scene.add(character);
   updateEncounter();
   updateReadyState();
-}, undefined, () => showAssetError('Character artwork could not load. Refresh to retry.'));
+});
 
 const portalMaterial = new THREE.ShaderMaterial({
   uniforms: { strength: { value: 0.65 } },
@@ -212,7 +189,7 @@ interiorWall.lineTo(20, -20);
 interiorWall.lineTo(20, 20);
 interiorWall.lineTo(-20, 20);
 interiorWall.closePath();
-interiorWall.holes.push(arch(254, 830, 110, 440, 1780, THREE.Path));
+interiorWall.holes.push(opening());
 const doorwayOccluder = new THREE.Mesh(
   new THREE.ShapeGeometry(interiorWall, 64),
   new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: true, depthTest: true, side: THREE.DoubleSide }),
@@ -236,7 +213,7 @@ shadow.position.y = -0.015;
 shadow.userData.ignorePlacement = true;
 scene.add(shadow);
 
-new THREE.TextureLoader().load(doorUrl, texture => {
+const doorReady = sceneResources.texture(doorUrl).then(texture => {
   texture.colorSpace = THREE.SRGBColorSpace;
   texture.anisotropy = renderer.capabilities.getMaxAnisotropy();
   const artwork = new THREE.MeshBasicMaterial({ map: texture });
@@ -251,12 +228,12 @@ new THREE.TextureLoader().load(doorUrl, texture => {
   scene.add(frameFace);
 
   const bodyGeometry = new THREE.ExtrudeGeometry(panelShape, { depth: 0.065, bevelEnabled: false, curveSegments: 64 });
-  bodyGeometry.translate(-X(254), 0, -0.065);
+  bodyGeometry.translate(-hingeX, 0, -0.065);
   const body = new THREE.Mesh(bodyGeometry, edgeMaterial);
   hinge.add(body);
   const faceGeometry = new THREE.ShapeGeometry(panelShape, 64);
   mapImageUVs(faceGeometry, texture.image);
-  faceGeometry.translate(-X(254), 0, 0.001);
+  faceGeometry.translate(-hingeX, 0, 0.001);
   panel = new THREE.Mesh(faceGeometry, artwork);
   hinge.add(panel);
   updateReadyState();
@@ -372,22 +349,22 @@ function updateReadHint() {
   document.querySelector('#note-read-hint').hidden = !reflection.canRead || !stickers?.history.records.some(record => record.type === 'note');
 }
 function refreshDecorations() { stickers?.refresh(); notes?.refresh(); updateReadHint(); }
-const reflection = setupReflectionMode({ camera, controls, panel: introduction, getCharacter: () => character, canEnter: () => isOpen && !animating && !reader?.active,
-  onStateChange: () => { stickers?.cancel(); notes?.cancel(); refreshDecorations(); },
+const reflection = setupReflectionMode({ presets: cameraViews, encounterYaw: characterYaw, camera, controls, panel: introduction, getCharacter: () => character, canEnter: () => isOpen && !animating && !reader?.active,
+  onStateChange: () => { if (isOpen && !animating) stickers?.load(); stickers?.cancel(); notes?.cancel(); refreshDecorations(); },
   beforeSwitch: () => { if (reader?.active) reader.closeImmediately(); },
   onModeChange: (mode, phase) => { if (phase === 'leaving') questions?.leave(); else if (mode === 'questions') questions?.enter(); },
 });
-stickers = setupStickers({ shape: panelShape, hinge, hingeX: X(254), scene, camera, canvas: renderer.domElement,
+stickers = setupStickers({ deferLoading: true, doorWidth, shape: panelShape, hinge, hingeX: hingeX, scene, camera, canvas: renderer.domElement,
   persistence: { save: record => interactions.savePlacement(occupationId, record), remove: id => interactions.removeInteraction(occupationId, id) },
   canStart: () => decorationsReady && reflection.canPlace && isOpen && !animating && !reader?.active && !notes?.drag.active, onChange: updateReadHint });
-notes = setupNotes({ surface: stickers.surface, history: stickers.history,
+notes = setupNotes({ makeAsset: (text, color) => createNoteAsset(text, color, doorWidth), surface: stickers.surface, history: stickers.history,
   draft: interactions.getOccupationInteractions(occupationId).noteDraft, saveDraft: draft => interactions.saveDraft(occupationId, draft),
   canInteract: () => decorationsReady && reflection.canWrite && !reader?.active && !stickers.drag.active, onChange: refreshDecorations });
 reader = setupNoteReader({ camera, canvas: renderer.domElement, surface: stickers.surface, history: stickers.history,
   canRead: () => reflection.canRead && !stickers.drag.active && !notes.drag.active && performance.now() - Math.max(stickers.drag.endedAt, notes.drag.endedAt) > 250,
   lock(value) { if (value) { stickers.cancel(); notes.cancel(); } reflection.setLocked(value); refreshDecorations(); },
 });
-questions = setupQuestions({ camera, canvas: renderer.domElement, getCharacter: () => character, canAsk: () => reflection.canAsk, onAsk: entry => interactions.ask(occupationId, entry) });
+questions = setupQuestions({ occupation: occupationId, dialogue: occupation.dialogue, headAnchor: occupation.character.head, camera, canvas: renderer.domElement, getCharacter: () => character, canAsk: () => reflection.canAsk, onAsk: entry => interactions.ask(occupationId, entry) });
 stickers.ready.then(() => {
   const saved = [...interactions.getPlacedStickers(occupationId), ...interactions.getPlacedNotes(occupationId)].sort((a, b) => a.order - b.order || a.createdAt.localeCompare(b.createdAt));
   for (const record of saved) {
@@ -406,3 +383,14 @@ const scrapbook = setupScrapbook({ service: interactions, occupations, assets: s
   },
 });
 renderer.setAnimationLoop(() => { if (!scrapbook.active) { if (reflection.controlsMayUpdate) controls.update(); placeIntroduction(); questions.layout(); } renderer.render(scene, camera); });
+
+export const sceneReady = prepareScene([doorReady, characterReady], () => {
+  if (!panel || !character) throw new Error('Core scene is incomplete');
+  hinge.rotation.y = 0; entrance.progress = 0; isOpen = false;
+  updateEncounter(); controls.update(); scene.updateMatrixWorld(true); camera.updateMatrixWorld();
+}, () => renderer.compileAsync(scene, camera), () => renderer.render(scene, camera));
+sceneReady.then(() => { document.querySelector('#exhibit-avatar').src = profileUrl; }, () => {});
+installSceneCleanup(renderer, scene, controls);
+
+// Start non-core decoration work only after the first scene reveal.
+export function loadExtras() { stickers.load(); }

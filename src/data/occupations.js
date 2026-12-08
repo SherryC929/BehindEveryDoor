@@ -1,5 +1,9 @@
-import profileImage from '../../assets/lamp lighter/profile.png';
-import characterImage from '../../assets/lamp lighter/character.png';
-import doorImage from '../../assets/lamp lighter/door.png';
-import archiveImage from '../../assets/lamp lighter/archive.png';
-export const occupations = { lamplighter: { occupationId: 'lamplighter', title: 'The Lamplighter', profileImage, characterImage, doorImage, archiveImage } };
+﻿import { occupationConfig } from './occupation-config.js';
+const images = import.meta.glob('../../assets/*/*.png', { eager: true, query: '?url', import: 'default' });
+export const occupations = Object.fromEntries(Object.entries(occupationConfig).map(([occupationId, config]) => {
+  const image = name => images[`../../assets/${config.folder}/${name}.png`];
+  const archiveImages = [image('archive1'), image('archive2')];
+  return [occupationId, { ...config, occupationId, profileImage: image('profile'), characterImage: image('character'), doorImage: image('door'), archiveImages,
+    pages: config.pages?.map((page, index) => ({ ...page, photoUrl: archiveImages[index], photoAlt: `${config.title}: occupation reference photograph` })),
+  }];
+}));

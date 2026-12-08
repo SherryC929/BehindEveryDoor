@@ -1,0 +1,12 @@
+.gallery-mode #scene { height: 100dvh; width: 100%; }
+.gallery-mode canvas { transform: none; }
+.gallery-mode { overflow: hidden; }
+.gallery-ui { position: fixed; bottom: 25px; left: 50%; translate: -50% 0; text-align: center; z-index: 3; color: #71677d; width: max-content; max-width: 95vw; }
+.gallery-ui p { margin: 0 0 9px; font: italic 22px/1.4 Georgia, serif; }
+.gallery-ui .gallery-hint { font: 11px/1.5 system-ui, sans-serif; }
+.gallery-ui button { padding: 7px 18px; margin-top: 3px; }
+.gallery-label { position: fixed; translate: -50% 0; z-index: 4; pointer-events: none; padding: 6px 12px; border-radius: 8px; background: #f9f5faab; color: #6e617b; backdrop-filter: blur(8px); font: 14px/1.4 Georgia, serif; text-align: center; }
+.gallery-keyboard button { position: fixed; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); }
+.gallery-keyboard button:focus-visible { clip-path: none; width: auto; height: auto; max-width: 75vw; padding: 8px 14px; top: 22px; left: 22px; z-index: 7; }
+.explore-back { position: fixed; top: 30px; left: 32px; z-index: 7; padding: 10px 16px; }
+@media (max-width: 760px) { .explore-back { left: 15px; top: 20px; } .gallery-ui { bottom: 18px; } }

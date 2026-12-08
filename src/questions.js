@@ -6,8 +6,8 @@ import { createConversationPlayer } from './conversation-player.js';
 // Local head anchor and spacing are art-direction parameters, not viewport coordinates.
 export const CONVERSATION_HEAD = [0.12, 3.12, 0];
 export const ANSWER_GAP = 32;
-export function setupQuestions({ camera, canvas, getCharacter, canAsk, occupation = 'lamplighter', onAsk = () => {} }) {
-  const data = conversations[occupation], root = document.querySelector('#questions-view');
+export function setupQuestions({ camera, canvas, getCharacter, canAsk, occupation = 'lamplighter', onAsk = () => {}, dialogue, headAnchor = CONVERSATION_HEAD }) {
+  const data = dialogue || conversations[occupation], root = document.querySelector('#questions-view');
   const options = root.querySelector('.question-options'), user = root.querySelector('.user-bubble');
   const answer = root.querySelector('.answer-bubble'), measure = answer.querySelector('.answer-measure'), visible = answer.querySelector('.answer-text');
   const thinking = root.querySelector('.thinking-bubble'), followup = root.querySelector('.ask-again');
@@ -58,7 +58,7 @@ export function setupQuestions({ camera, canvas, getCharacter, canAsk, occupatio
     layoutKey = key;
     camera.updateMatrixWorld(); getCharacter().updateWorldMatrix(true, false);
     const rect = canvas.getBoundingClientRect();
-    const point = getCharacter().localToWorld(new THREE.Vector3(...CONVERSATION_HEAD)).project(camera);
+    const point = getCharacter().localToWorld(new THREE.Vector3(...headAnchor)).project(camera);
     const head = { x: rect.left + (point.x + 1) * rect.width / 2, y: rect.top + (1 - point.y) * rect.height / 2 };
     const rightWidth = Math.min(430, innerWidth * .33), rightLeft = innerWidth * .96 - rightWidth;
     const left = Math.max(116, head.x + ANSWER_GAP);
@@ -68,7 +68,7 @@ export function setupQuestions({ camera, canvas, getCharacter, canAsk, occupatio
     root.style.setProperty('--questions-width', `${rightWidth}px`);
     root.style.setProperty('--answer-left', `${left}px`);
     root.style.setProperty('--answer-width', `${Math.max(240, width)}px`);
-    const titleBottom = document.querySelector('header').getBoundingClientRect().bottom;
+    const titleBottom = document.querySelector('.explore-back')?.getBoundingClientRect().bottom || 72;
     const top = Math.max(titleBottom + 24, head.y - 30);
     root.style.setProperty('--answer-top', `${top}px`);
     root.style.setProperty('--tail-top', `${Math.max(15, Math.min(answer.offsetHeight - 20, head.y - top))}px`);

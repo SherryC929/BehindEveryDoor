@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { cameraViews, cameraRoute, facingYaw } from './camera-views.js';
 import { characterYaw } from './encounter-path.js';
 
-export function setupReflectionMode({ camera, controls, panel, getCharacter, canEnter, onStateChange = () => {}, onModeChange = () => {}, beforeSwitch = () => {} }) {
+export function setupReflectionMode({ camera, controls, panel, getCharacter, canEnter, onStateChange = () => {}, onModeChange = () => {}, beforeSwitch = () => {}, presets = cameraViews, encounterYaw = characterYaw }) {
   const nav = document.querySelector('#reflection-tools');
   const back = nav.querySelector('[data-mode="encounter"]');
   const buttons = [...nav.querySelectorAll('[data-mode]')];
@@ -81,7 +81,7 @@ export function setupReflectionMode({ camera, controls, panel, getCharacter, can
       controls.enableDamping = false;
       controls.update();
       camera.position.copy(position); controls.target.copy(target); camera.lookAt(target);
-      const preset = cameraViews[viewKey(next)];
+      const preset = presets[viewKey(next)];
       const route = cameraRoute(camera, controls, preset);
       const progress = { orbit: 0, distance: 0 };
       const update = () => { route(progress.orbit, progress.distance); camera.updateProjectionMatrix(); };
@@ -89,7 +89,7 @@ export function setupReflectionMode({ camera, controls, panel, getCharacter, can
         .to(progress, { distance: 1, duration: 1.3, ease: 'sine.inOut', onUpdate: update }, 0.1)
         .to(camera, { fov: preset.fov, zoom: preset.zoom, duration: 1.4, onUpdate: () => camera.updateProjectionMatrix() }, 0);
       const character = getCharacter();
-      const yaw = next === 'encounter' ? characterYaw : preset.characterYaw ?? facingYaw(character.position, new THREE.Vector3(...preset.position));
+      const yaw = next === 'encounter' ? encounterYaw : preset.characterYaw ?? facingYaw(character.position, new THREE.Vector3(...preset.position));
       timeline.to(character.rotation, { y: yaw, duration: 1.25, ease: 'sine.inOut' }, 0.15);
     }
   }

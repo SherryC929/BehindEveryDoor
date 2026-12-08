@@ -5,8 +5,8 @@ export const STICKER_SIZE_FRACTION = 0.20;
 export const STICKER_SIZE_MULTIPLIER = 1.4;
 export const DOOR_WIDTH = 1.44;
 export const BACK_Z = -0.065;
-export function stickerSize(width, height) {
-  const scale = DOOR_WIDTH * STICKER_SIZE_FRACTION * STICKER_SIZE_MULTIPLIER / Math.max(width, height);
+export function stickerSize(width, height, doorWidth = DOOR_WIDTH) {
+  const scale = doorWidth * STICKER_SIZE_FRACTION * STICKER_SIZE_MULTIPLIER / Math.max(width, height);
   return { width: width * scale, height: height * scale };
 }
 

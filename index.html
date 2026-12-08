@@ -1,13 +1,20 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" class="scene-loading">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#edf3e9" />
     <title>Behind Every Door</title>
+    <style>
+      /* Inline critical cover: protects the page even before JS/CSS downloads. */
+      html.scene-loading body > :not(#scene-transition):not(script) { visibility: hidden !important; }
+      #scene-transition { position: fixed; inset: 0; z-index: 10000; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; color: #655c78; background: radial-gradient(ellipse at 20% 25%, #d7eade 0%, transparent 55%), radial-gradient(ellipse at 85% 60%, #eee0ef 0%, transparent 55%), radial-gradient(ellipse at 50% 100%, #f6ead4 0%, transparent 55%), #f3f5ed; }
+      #scene-transition[hidden] { display: none; }
+      #scene-transition a { color: inherit; }
+    </style>
   </head>
   <body>
-    <header><h1>Behind Every Door</h1></header>
+    <div id="scene-transition" role="status" aria-label="Loading scene"></div>
     <main id="scene" aria-label="Interactive illustrated 3D door"></main>
     <nav id="reflection-tools" aria-label="Reflection tools" inert>
       <button type="button" data-mode="stickers" aria-pressed="false" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h14a2 2 0 0 1 2 2v9l-7 7H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2Z M14 21v-5a2 2 0 0 1 2-2h5"/></svg><span>Stickers</span></button>
@@ -77,6 +84,6 @@
       <p id="reflection-hint" hidden></p>
       <p id="note-read-hint" hidden>Click a note to read it.</p>
     </footer>
-    <script type="module" src="/src/main.js"></script>
+    <script type="module" src="/src/entry.js"></script>
   </body>
 </html>

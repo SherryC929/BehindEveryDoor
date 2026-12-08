@@ -38,7 +38,7 @@ export function layoutNote(text, measureAtSize, width, height, maxSize = NOTE_MA
   }
 }
 
-export function createNoteAsset(text, color) {
+export function createNoteAsset(text, color, doorWidth = DOOR_WIDTH) {
   const canvas = document.createElement('canvas'); canvas.width = canvas.height = NOTE_RESOLUTION;
   const ctx = canvas.getContext('2d');
   ctx.fillStyle = color; ctx.fillRect(0, 0, canvas.width, canvas.height);
@@ -50,5 +50,5 @@ export function createNoteAsset(text, color) {
   ctx.font = `${layout.size}px ${NOTE_FONT}`; ctx.textBaseline = 'top'; ctx.fillStyle = '#514b60';
   layout.lines.forEach((line, index) => ctx.fillText(line, padding, padding + index * layout.lineHeight));
   const texture = new THREE.CanvasTexture(canvas); texture.colorSpace = THREE.SRGBColorSpace;
-  return { id: 'note', type: 'note', text, color, ownsTexture: true, texture, url: canvas.toDataURL(), width: DOOR_WIDTH * NOTE_SIZE_FRACTION, height: DOOR_WIDTH * NOTE_SIZE_FRACTION };
+  return { id: 'note', type: 'note', text, color, ownsTexture: true, texture, url: canvas.toDataURL(), width: doorWidth * NOTE_SIZE_FRACTION, height: doorWidth * NOTE_SIZE_FRACTION };
 }
