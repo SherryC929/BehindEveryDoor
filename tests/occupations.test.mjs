@@ -12,7 +12,7 @@ test('query routing, exact-case assets, page and dialogue configuration', () => 
   for (const id of Object.keys(occupationConfig)) {
     assert.equal(resolveOccupation(`?occupation=${id}`), id);
     const config = occupationConfig[id];
-    for (const file of ['character', 'profile', 'door', ...(['lamplighter', 'foley-artist', 'perfumer'].includes(id) ? ['archive1', 'archive2'] : [])]) assert.ok(fs.existsSync(`assets/${config.folder}/${file}.png`));
+    for (const file of ['character', 'profile', 'door', 'archive1', 'archive2']) assert.ok(fs.existsSync(`assets/${config.folder}/${file}.png`));
     assert.equal(config.pages.length, 3); assert.equal(config.dialogue.questions.length, 6);
     if (['foley-artist', 'perfumer'].includes(id)) {
       assert.doesNotMatch(JSON.stringify([config.pages, config.dialogue]), /temporary|test question|test answer/i);
@@ -26,8 +26,15 @@ test('query routing, exact-case assets, page and dialogue configuration', () => 
       assert.equal(config.dialogue.disclaimer, occupationConfig.lamplighter.dialogue.disclaimer);
     }
     if (['beekeeper', 'piano-tuner', 'aquarist'].includes(id)) {
-      assert.ok(config.pages.every(page => page.photo === false && page.sources.length === 0 && page.paragraph.includes('Temporary preview')));
-      assert.ok(config.dialogue.questions.every(entry => entry.id.startsWith(`${id}-preview-`) && entry.answer.includes('temporary test')));
+      assert.doesNotMatch(JSON.stringify([config.pages, config.dialogue]), /temporary|placeholder|preview|test question|test response/i);
+      assert.deepEqual(config.pages.map(page => page.heading), ['The Occupation', 'The Person Behind It', 'The Reality']);
+      assert.deepEqual(config.pages.map(page => Boolean(page.photo)), [true, true, false]);
+      assert.ok(config.pages.every(page => page.sources.length === 1 && new URL(page.sources[0].href).protocol === 'https:'));
+      assert.deepEqual(config.pages[2].groups.map(group => [group.heading, group.tone]), [['The Rewards', 'rewards'], ['The Challenges', 'challenges']]);
+      assert.equal(config.pages[2].detail.title, id === 'beekeeper' ? '1/12' : '12,000');
+      assert.equal(new Set(config.dialogue.questions.map(item => item.id)).size, 6);
+      assert.ok(config.dialogue.questions.every(entry => entry.id.startsWith(`${id}-`) && !entry.id.startsWith(`${id}-preview-`)));
+      assert.equal(config.dialogue.disclaimer, occupationConfig.lamplighter.dialogue.disclaimer);
     }
   }
   for (const id of ['unknown', '__proto__', '']) assert.equal(resolveOccupation(`?occupation=${id}`), 'lamplighter');

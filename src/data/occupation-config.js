@@ -70,20 +70,103 @@ const perfumerDialogue = {
   ],
 };
 const newCharacter = (height, footY = .065) => ({ height, yaw: 0, centerAlpha: true, head: [0, height * .85, 0], path: [[-.025, footY, -.85], [-.025, footY, -.15], [-.025, footY, 1.3], [.95, footY, 1.3]] });
-const previewContent = (id, title) => ({
-  pages: ['The Occupation', 'The Person Behind It', 'The Reality'].map(heading => ({
-    heading, photo: false,
-    paragraph: `Temporary preview for ${title}. The ${heading.toLowerCase()} content and archive photographs are not available yet.`, sources: [],
-  })),
-  dialogue: {
-    welcome: `Temporary conversation preview for ${title}. Choose a test question.`,
-    disclaimer: 'Temporary test dialogue, not factual occupation information or a real interview.',
-    questions: Array.from({ length: 6 }, (_, index) => ({
-      id: `${id}-preview-${index + 1}`, question: `Test question ${index + 1}: preview this conversation?`,
-      answer: `This is temporary test response ${index + 1} for ${title}. Formal occupation dialogue will be added later.`,
-    })),
+const aquaristPages = [
+  {
+    heading: 'The Occupation', photo: true,
+    paragraph: 'Aquarists care for aquatic animals and maintain the environments they live in. Their daily work includes preparing specialized diets, monitoring animal health, testing water quality, and maintaining filtration systems. Some also dive into large tanks to clean exhibits and care for marine life. Combining biology, chemistry, and hands-on problem-solving, aquarists keep entire underwater ecosystems healthy and thriving.',
+    sources: [{ label: 'Frost Science \u2014 A Day in the Life of an Aquarist', href: 'https://www.frostscience.org/frost-sciencehome-aquarist/' }],
   },
-});
+  {
+    heading: 'The Person Behind It', photo: true,
+    paragraph: 'Kaitlen Watson studied biology at the University of Wisconsin and began working as an aquarist in 2015. She is particularly fascinated by freshwater fish, cold-water animals, and unusual creatures that others might overlook. At the North Carolina Aquarium at Fort Fisher, she cares for aquatic animals and their habitats. Outside work, she enjoys wildlife photography, photographing insects and plants, and growing orchids.',
+    sources: [{ label: 'N.C. Aquarium at Fort Fisher \u2014 February 2022', href: 'https://kure-beach.wilmingtonandbeaches.com/blog/post/a-day-in-the-life-of-an-aquarist-at-the-nc-aquarium-at-fort-fisher/' }],
+  },
+  {
+    heading: 'The Reality',
+    groups: [
+      { heading: 'The Rewards', tone: 'rewards', paragraph: 'Building connections with aquatic animals, witnessing their growth, discovering the diversity of underwater life, and inspiring others to care about marine conservation.' },
+      { heading: 'The Challenges', tone: 'challenges', paragraph: 'Physically demanding maintenance, working weekends and holidays, responding to unexpected equipment failures, and the emotional difficulty of losing animals.' },
+    ],
+    detail: { title: '12,000', paragraph: 'Steps in a working day. Aquarist Kaitlen Watson walks roughly 12,000 steps a day caring for animals and their habitats.' },
+    sources: [{ label: 'N.C. Aquarium at Fort Fisher \u2014 2022', href: 'https://kure-beach.wilmingtonandbeaches.com/blog/post/a-day-in-the-life-of-an-aquarist-at-the-nc-aquarium-at-fort-fisher/' }],
+  },
+];
+const pianoTunerPages = [
+  {
+    heading: 'The Occupation', photo: true,
+    paragraph: 'Piano tuners adjust the tension of piano strings to bring an instrument into tune. By listening closely to vibrations and subtle differences in pitch, they make precise adjustments using specialized tools. Many also repair mechanical components and refine the instrument\'s tone and responsiveness. Their work combines acoustics, craftsmanship, and musical sensitivity, preparing pianos for everything from daily practice to world-class performances.',
+    sources: [{ label: "WNYC \u2014 Carnegie Hall's Piano Tuner", href: 'https://wnyc.org/story/137371-blog-new-york-works-carneige-hall-gets-tune/' }],
+  },
+  {
+    heading: 'The Person Behind It', photo: true,
+    paragraph: 'Ted Mulcahey studied piano performance before exploring careers in teaching, insurance, and boat sales. Missing music, he decided to train as a piano technician and eventually worked at Steinway in New York. By 2016, he was caring for 120 pianos at the University of Colorado Boulder. Outside work, he enjoys rock and jazz music and builds his own stereo systems.',
+    sources: [{ label: 'University of Colorado Boulder \u2014 Piano Man, March 2016', href: 'https://www.colorado.edu/music/2016/03/29/piano-man' }],
+  },
+  {
+    heading: 'The Reality',
+    groups: [
+      { heading: 'The Rewards', tone: 'rewards', paragraph: 'Bringing instruments back to life, discovering the unique character of each piano, working independently, and quietly contributing to extraordinary musical performances.' },
+      { heading: 'The Challenges', tone: 'challenges', paragraph: 'Years of technical training, repetitive and highly precise adjustments, demanding concert schedules, and the need for intense concentration in quiet environments.' },
+    ],
+    detail: { title: '12,000', paragraph: 'Approximately 12,000 individual parts in a piano. Behind its 88 familiar keys lies an incredibly complex mechanical instrument.' },
+    sources: [{ label: 'University of Colorado Boulder \u2014 2016', href: 'https://www.colorado.edu/music/2016/03/29/piano-man' }],
+  },
+];
+const beekeeperPages = [
+  {
+    heading: 'The Occupation', photo: true,
+    paragraph: 'Beekeepers raise and care for honey bee colonies, monitoring their health, inspecting hives, and protecting them from pests and diseases. Their work changes with the seasons, following flowering plants and the natural rhythms of bees. Beyond producing honey and beeswax, managed honey bee colonies also contribute to the pollination of many agricultural crops. Beekeeping requires patience, careful observation, and a deep understanding of nature.',
+    sources: [{ label: "FDA \u2014 Helping Agriculture's Helpful Honey Bees", href: 'https://www.fda.gov/animal-veterinary/animal-health-literacy/helping-agricultures-helpful-honey-bees' }],
+  },
+  {
+    heading: 'The Person Behind It', photo: true,
+    paragraph: 'Cameron Robertson grew up surrounded by honey bees in a family of professional beekeepers. His father and uncle, each with decades of experience, became his earliest mentors. As a second-generation beekeeper, he continues to learn through fellow beekeepers and scientific research. For Cameron, beekeeping is a full-time career rooted in family tradition and a lifetime of learning.',
+    sources: [{ label: "American Farm Bureau Foundation for Agriculture \u2014 A Beekeeper's Story: An Interview With Cameron Robertson", href: 'https://www.agfoundation.org/news/a-beekeepers-story-an-interview-with-cameron-robertson' }],
+  },
+  {
+    heading: 'The Reality',
+    groups: [
+      { heading: 'The Rewards', tone: 'rewards', paragraph: 'Working closely with nature, witnessing the remarkable cooperation within a bee colony, harvesting honey, and supporting the pollination of flowering plants and crops.' },
+      { heading: 'The Challenges', tone: 'challenges', paragraph: 'Unpredictable weather, physically demanding work, bee stings, pests and diseases, and the emotional and financial difficulties of losing entire colonies.' },
+    ],
+    detail: { title: '1/12', paragraph: "Of a teaspoon. That's approximately how much honey a worker bee produces in her entire lifetime." },
+    sources: [{ label: 'NASA HoneyBeeNet \u2014 Bee Facts', href: 'https://honeybeenet.gsfc.nasa.gov/Honeybees/Basics.htm' }],
+  },
+];
+// New semantic IDs keep saved preview conversations separate, without migrating history.
+const aquaristDialogue = {
+  welcome: conversations.lamplighter.welcome, disclaimer: conversations.lamplighter.disclaimer,
+  questions: [
+    { id: 'aquarist-personalities', question: 'Do fish have personalities?', answer: "Absolutely! Some are curious and swim right up to me, while others hide whenever I come near. After spending enough time with them, you start noticing their little habits. I even have a few favorites, although I probably shouldn't admit that!" },
+    { id: 'aquarist-training', question: 'Can you train a fish?', answer: "Yes! Some fish can learn to follow a target or swim to a particular spot for food. It helps us check their health without chasing them around the tank. You'd be surprised how much they can learn with a little patience." },
+    { id: 'aquarist-love', question: 'What do you love most about your job?', answer: "Watching an animal become comfortable in its environment. Sometimes a shy little fish that used to hide all day finally comes out to explore. It's such a small moment, but it makes all the hard work feel worthwhile." },
+    { id: 'aquarist-hardest', question: 'What is the hardest part of your job?', answer: "The animals can't tell me when something is wrong. I have to notice tiny changes in their behavior, appetite, or appearance. And sometimes, even when we do everything we can, we still lose an animal. That's never easy." },
+    { id: 'aquarist-sharks', question: 'Do you ever get to swim with sharks?', answer: "Some aquarists do! With proper training and safety procedures, we can dive into large tanks to clean them and check on the animals. It might sound like an adventure, but underwater, I'm usually just busy scrubbing rocks!" },
+    { id: 'aquarist-advice', question: 'Would you recommend this job to someone like me?', answer: "If you love animals, enjoy science, and don't mind getting your hands wet, you might really enjoy it. Just remember that caring for living things is a big responsibility. They need you even on weekends, holidays, and days when you'd rather stay in bed!" },
+  ],
+};
+const pianoTunerDialogue = {
+  welcome: conversations.lamplighter.welcome, disclaimer: conversations.lamplighter.disclaimer,
+  questions: [
+    { id: 'piano-tuner-perfect-pitch', question: 'Do you need perfect pitch to tune a piano?', answer: "Not necessarily. Perfect pitch can be helpful, but what really matters is learning to hear the relationships between notes. I listen to tiny fluctuations in sound that most people wouldn't notice. It's a skill that takes years of practice." },
+    { id: 'piano-tuner-surroundings', question: 'Why do pianos go out of tune even when nobody plays them?', answer: 'Pianos are surprisingly sensitive to their surroundings. Changes in temperature and humidity can affect the wood and the tension of the strings. Even a piano sitting quietly in an empty room is constantly changing.' },
+    { id: 'piano-tuner-love', question: 'What do you love most about your job?', answer: "That moment when everything finally comes together. A piano that sounded tired or uneven suddenly becomes expressive again. Sometimes I stay for a few extra minutes just to play it. That's my little reward." },
+    { id: 'piano-tuner-hardest', question: 'What is the hardest part of your job?', answer: 'Knowing when to stop. I can spend a long time making tiny adjustments that almost nobody else would notice. You need high standards, but you also need to accept that absolute perfection is rarely possible.' },
+    { id: 'piano-tuner-concerts', question: 'Do you get nervous before a big concert?', answer: "Sometimes, especially when the pianist is very particular about the instrument. I might make final adjustments just minutes before the performance. Once the concert begins, I can finally sit back and enjoy the music. If nobody notices my work, that's usually a good sign." },
+    { id: 'piano-tuner-advice', question: 'Would you recommend this job to someone like me?', answer: "If you enjoy music, solving puzzles, and working carefully with your hands, certainly. You don't have to be a brilliant pianist. But you do need patience, curiosity, and the willingness to listen to the same note far more times than you'd expect!" },
+  ],
+};
+const beekeeperDialogue = {
+  welcome: conversations.lamplighter.welcome, disclaimer: conversations.lamplighter.disclaimer,
+  questions: [
+    { id: 'beekeeper-stings', question: 'Do you ever get stung by your bees?', answer: "Of course! It comes with the job. But honey bees usually sting when they feel threatened. Over the years, I've learned to move slowly and pay attention to their behavior. The calmer I am, the easier it is to work with them." },
+    { id: 'beekeeper-communication', question: 'Can bees really talk to each other?', answer: "In their own way, yes! Honey bees perform something called a waggle dance to tell other bees where to find food. Imagine giving someone directions to a restaurant by dancing instead of speaking. Pretty clever, isn't it?" },
+    { id: 'beekeeper-love', question: 'What do you love most about your job?', answer: "Opening a hive and seeing thousands of tiny creatures working together. Each bee has its own role, and somehow they manage to keep this little world running. No matter how many years I've been doing this, it still amazes me." },
+    { id: 'beekeeper-hardest', question: 'What is the hardest part of your job?', answer: "Accepting that some things are beyond my control. Bad weather, diseases, and changes in the environment can destroy a colony despite all my efforts. Losing a hive I've cared for throughout the year is always heartbreaking." },
+    { id: 'beekeeper-honey-flavors', question: 'Why does honey taste different sometimes?', answer: 'It depends on the flowers the bees visit. Clover, lavender, and orange blossoms can all produce honey with different flavors and colors. Every jar carries a little taste of the place and season it came from.' },
+    { id: 'beekeeper-advice', question: 'Would you recommend this job to someone like me?', answer: "If you enjoy being outdoors, observing nature, and learning through experience, absolutely. But you'll need patience and a willingness to adapt. Bees don't follow human schedules. You'll have to learn to follow theirs." },
+  ],
+};
 export const occupationConfig = {
   lamplighter: {
     folder: 'Lamplighter', title: 'The Lamplighter', enabled: true, ambientVolume: .6,
@@ -110,19 +193,19 @@ export const occupationConfig = {
     door: { kind: 'rectangle', traceAlpha: true, center: 530, bottom: 1749, scale: 4.295 / (1749 - 99), outer: [176,882,99,99,1749], inner: [211,849,142,142,1737], color: 0x9fc5b4 },
     // +11% visible height; fixed yaw narrows the net/bucket footprint at the opening.
     character: { ...newCharacter(3.441), yaw: -.4, path: [[-.08,.065,-1.05],[-.08,.065,-.25],[-.08,.065,1.3],[.95,.065,1.3]] }, cameras: cameraViews,
-    ...previewContent('aquarist', 'The Aquarist'),
+    pages: aquaristPages, dialogue: aquaristDialogue,
   },
   beekeeper: {
     folder: 'Beekeeper', title: 'The Beekeeper', enabled: true, ambientVolume: .6,
     door: { kind: 'arch', traceAlpha: true, center: 534, bottom: 1842, scale: 4.295 / (1842 - 53), outer: [196,872,53,420,1842], inner: [234,830,93,420,1817], color: 0xe6bfa7 },
     character: newCharacter(3.25, .075), cameras: cameraViews,
-    ...previewContent('beekeeper', 'The Beekeeper'),
+    pages: beekeeperPages, dialogue: beekeeperDialogue,
   },
   'piano-tuner': {
     folder: 'Piano Tuner', title: 'The Piano Tuner', enabled: true, ambientVolume: .6,
     door: { kind: 'rectangle', traceAlpha: true, center: 540, bottom: 1777, scale: 4.295 / (1777 - 141), outer: [133,949,141,141,1777], inner: [222,852,266,266,1753], color: 0xaebca4 },
     character: newCharacter(3.5, .075), cameras: cameraViews,
-    ...previewContent('piano-tuner', 'The Piano Tuner'),
+    pages: pianoTunerPages, dialogue: pianoTunerDialogue,
   },
 };
 export function resolveOccupation(search = '') {
