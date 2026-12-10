@@ -11,9 +11,9 @@ export function decorateStoryButton(button, kind) {
   const image = document.createElement('img'); image.src = config.url; image.alt = ''; image.draggable = false;
   // Normalize visible alpha bounds, not the transparent 2000px source canvas.
   const scale = config.extent / Math.max(right - left + 1, bottom - top + 1);
-  image.style.width = `${2000 * scale}px`;
-  image.style.left = `${40 - (left + right) / 2 * scale}px`;
-  image.style.top = `${40 - (top + bottom) / 2 * scale}px`;
+  image.style.width = `${2000 * scale / 80 * 100}%`;
+  image.style.left = `${(40 - (left + right) / 2 * scale) / 80 * 100}%`;
+  image.style.top = `${(40 - (top + bottom) / 2 * scale) / 80 * 100}%`;
   art.append(image);
   const label = document.createElement('span'); label.className = 'story-label'; label.textContent = config.label;
   button.replaceChildren(art, label);

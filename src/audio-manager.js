@@ -14,57 +14,61 @@ export function createAudioManager({ makeAudio = url => new Audio(url), storage 
   frame = fn => requestAnimationFrame(fn), cancelFrame = id => cancelAnimationFrame(id), now = () => performance.now() } = {}) {
   const tracks = new Map();
   let gallery = false, attempt = 0, blocked = false, pending = false, gestureAttempted = false, fadeId, finishFade, lastSaved = 0;
-  let ambience, ambientUrl, ambientFrame, generation = 0, detachOpening, closing = false;
+  let ambience, ambientUrl, ambientFrame, generation = 0, detachAmbient, closing = false;
+  let soundscapeState = 'idle';
+  const soundscapeListeners = new Set();
+  function setSoundscapeState(state) {
+    soundscapeState = state;
+    soundscapeListeners.forEach(listener => listener(state));
+  }
   function cancelAmbientFade() { if (ambientFrame !== undefined) cancelFrame(ambientFrame); ambientFrame = undefined; }
-  function stopEncounter() {
-    ++generation; closing = false; detachOpening?.(); detachOpening = undefined;
-    cancelAmbientFade(); ambience?.pause();
+  function resetAmbient() {
+    ambience?.pause();
+    try { if (ambience) ambience.currentTime = 0; } catch {}
   }
-  function openEncounter(occupation) {
-    stopEncounter();
-    const token = generation;
-    // Fetch during the opening sound, without blocking playback or scene loading.
-    try {
-      if (occupation.ambientAudio && ambientUrl !== occupation.ambientAudio) {
-        if (!ambience) ambience = makeAudio(occupation.ambientAudio);
-        else ambience.src = occupation.ambientAudio;
-        ambientUrl = occupation.ambientAudio; ambience.preload = 'auto'; ambience.load?.();
-      }
-    } catch {}
-    try {
-      const opening = track('doorOpen');
-      let waiting = true;
-      const detach = () => { waiting = false; opening.removeEventListener('ended', ended); opening.removeEventListener('error', detach); };
-      const ended = () => {
-        if (!waiting || token !== generation) return;
-        detach(); detachOpening = undefined;
-        if (!occupation.ambientAudio) return;
-        try {
-          if (!ambience) return;
-          ambience.loop = true; ambience.currentTime = 0;
-          ambience.volume = Math.max(0, Math.min(1, occupation.ambientVolume ?? AUDIO_VOLUMES.ambience));
-          void Promise.resolve(ambience.play()).catch(() => {});
-        } catch {}
-      };
-      detachOpening = detach;
-      opening.addEventListener('ended', ended); opening.addEventListener('error', detach);
-      opening.pause(); opening.currentTime = 0;
-      void Promise.resolve(opening.play()).catch(() => { if (token === generation) { detach(); detachOpening = undefined; } });
-    } catch { detachOpening?.(); detachOpening = undefined; }
-  }
-  function beginClosing() {
-    ++generation; detachOpening?.(); detachOpening = undefined; cancelAmbientFade(); closing = true;
-    if (!ambience || ambience.paused) return;
-    const token = generation, start = now(), volume = ambience.volume;
+  function stopSoundscape(fadeOut = true) {
+    const token = ++generation;
+    detachAmbient?.(); detachAmbient = undefined; cancelAmbientFade();
+    if (!fadeOut || !ambience || ambience.paused || soundscapeState !== 'playing') {
+      resetAmbient(); setSoundscapeState('idle'); return;
+    }
+    setSoundscapeState('stopping');
+    const start = now(), volume = ambience.volume;
     function tick() {
       if (token !== generation) return;
       const progress = Math.min(1, (now() - start) / AMBIENCE_FADE_MS);
       ambience.volume = volume * (1 - progress);
       if (progress < 1) ambientFrame = frame(tick);
-      else { ambientFrame = undefined; ambience.pause(); }
+      else { ambientFrame = undefined; resetAmbient(); setSoundscapeState('idle'); }
     }
     ambientFrame = frame(tick);
   }
+  async function playSoundscape(occupation) {
+    if (soundscapeState !== 'idle' || closing || !occupation.ambientAudio) return;
+    stopSoundscape(false);
+    const token = generation;
+    try {
+      if (!ambience) ambience = makeAudio(occupation.ambientAudio);
+      if (ambientUrl !== occupation.ambientAudio) {
+        ambience.src = occupation.ambientAudio; ambientUrl = occupation.ambientAudio;
+      }
+      ambience.preload = 'auto'; ambience.loop = false; ambience.currentTime = 0;
+      ambience.volume = Math.max(0, Math.min(1, occupation.ambientVolume ?? AUDIO_VOLUMES.ambience));
+      const finish = () => { if (token === generation) stopSoundscape(false); };
+      ambience.addEventListener('ended', finish); ambience.addEventListener('error', finish);
+      detachAmbient = () => { ambience.removeEventListener('ended', finish); ambience.removeEventListener('error', finish); };
+      setSoundscapeState('loading');
+      await ambience.play();
+      if (token === generation) setSoundscapeState('playing');
+    } catch { if (token === generation) stopSoundscape(false); }
+  }
+  function stopEncounter() { closing = false; stopSoundscape(false); }
+  function openEncounter() {
+    stopEncounter();
+    // No ambient ended listener: soundscape requires an explicit user gesture.
+    try { const opening = track('doorOpen'); opening.pause(); opening.currentTime = 0; void Promise.resolve(opening.play()).catch(() => {}); } catch {}
+  }
+  function beginClosing() { stopSoundscape(); closing = true; }
   function save() {
     const bgm = tracks.get('bgm');
     if (bgm && Number.isFinite(bgm.currentTime)) try { storage().setItem(BGM_POSITION_KEY, String(bgm.currentTime)); } catch {}
@@ -109,10 +113,12 @@ export function createAudioManager({ makeAudio = url => new Audio(url), storage 
     finally { if (token === attempt) pending = false; }
   }
   return {
-    openEncounter, beginClosing, stopEncounter,
+    openEncounter, beginClosing, stopEncounter, playSoundscape, stopSoundscape,
+    get soundscapeState() { return soundscapeState; },
+    subscribeSoundscape(listener) { soundscapeListeners.add(listener); listener(soundscapeState); return () => soundscapeListeners.delete(listener); },
     closeDoorSound() {
       if (!closing) return;
-      closing = false; cancelAmbientFade(); ambience?.pause();
+      closing = false; stopSoundscape(false);
       this.play('doorClose');
     },
     enterGallery() { stopEncounter(); if (!gallery) gestureAttempted = false; gallery = true; return start(); },

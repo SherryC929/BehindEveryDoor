@@ -1,10 +1,10 @@
 .scrapbook-entry { position: fixed; top: 30px; right: 32px; z-index: 8; display: flex; align-items: center; gap: 9px; padding: 11px 17px; color: #71647e; }
 .scrapbook-overlay { position: fixed; inset: 0; z-index: 200; overflow: auto; overscroll-behavior: contain; background: #40484c40; backdrop-filter: blur(5px); padding: 24px 0 32px; color: #506056; }
 .scrapbook-overlay[hidden] { display: none; }
-.scrapbook-dialog { width: min(85vw, 1200px); margin: 0 auto; --scrap-page-height: 680px; }
+.scrapbook-dialog { width: min(85vw, calc(1200 * var(--book-unit))); margin: 0 auto; --scrap-page-height: 680px; }
 .scrapbook-toolbar { display: flex; justify-content: space-between; align-items: center; margin: 0 0 15px; padding: 0 5px; }
-.scrapbook-toolbar h2 { margin: 0; color: #fff9eb; font: italic 29px/1.3 Georgia, serif; font-weight: 400; }
-.scrapbook-close { font: 26px/1 Georgia, serif; width: 40px; height: 40px; padding: 0; color: #5e5968; background: #fff9ebe6; }
+.scrapbook-toolbar h2 { margin: 0; color: #fff9eb; font: italic calc(29 * var(--book-unit))/1.3 Georgia, serif; font-weight: 400; }
+.scrapbook-close { font: calc(26 * var(--book-unit))/1 Georgia, serif; width: 40px; height: 40px; padding: 0; color: #5e5968; background: #fff9ebe6; }
 .scrapbook-book { display: grid; grid-template-columns: 1fr 1fr; align-items: stretch; border: 9px solid #98a89b; border-radius: 9px; background: #fff9eb; box-shadow: 0 3px 0 #d4ccbb, 0 6px 0 #f4eddd, 0 9px 0 #87988c, 0 20px 48px #202e3b33; }
 .scrapbook-sheet { min-width: 0; min-height: var(--scrap-page-height); padding: 32px 34px; position: relative; background: radial-gradient(ellipse at 15% 10%, #ffffff4d, transparent 70%), url('./frosted-grain.svg'), #fff9eb; background-size: auto, 180px 180px, auto; border-radius: 3px; }
 .scrapbook-sheet:nth-child(odd) { box-shadow: inset -15px 0 21px -16px #66574570; border-right: 1px solid #9e8f733b; }
@@ -13,26 +13,26 @@
 .scrapbook-sheet-content { display: flex; flex-direction: column; gap: 20px; min-height: calc(var(--scrap-page-height) - 64px); }
 .scrapbook-item { min-width: 0; flex: 0 0 auto; }
 .scrapbook-name { display: flex; align-items: center; gap: 12px; }
-.scrapbook-name h3 { margin: 0; font: italic 30px/1.2 Georgia, serif; color: #6e6277; }
-.scrapbook-date { margin: 9px 0 27px; font: 11px/1.5 system-ui, sans-serif; color: #887d70; }
-.scrapbook-polaroid { position: relative; width: min(77%, 270px); margin: 10px auto 21px; padding: 10px 10px 20px; background: #fffefa; box-shadow: 2px 5px 12px #514a3824; transform: rotate(-5deg); }
+.scrapbook-name h3 { margin: 0; font: italic calc(30 * var(--book-unit))/1.2 Georgia, serif; color: #6e6277; }
+.scrapbook-date { margin: 9px 0 27px; font: calc(11 * var(--book-unit))/1.5 system-ui, sans-serif; color: #887d70; }
+.scrapbook-polaroid { position: relative; width: min(77%, calc(270 * var(--book-unit))); margin: 10px auto 21px; padding: 10px 10px 20px; background: #fffefa; box-shadow: 2px 5px 12px #514a3824; transform: rotate(-5deg); }
 .scrapbook-polaroid::before, .scrapbook-note-paper::before { content: ''; position: absolute; width: 80px; height: 22px; left: calc(50% - 40px); top: -10px; background: #e8d7a47a; transform: rotate(4deg); border-left: 1px dashed #cdbb8e44; border-right: 1px dashed #cdbb8e44; pointer-events: none; }
 .scrapbook-polaroid img { display: block; width: 100%; height: auto; aspect-ratio: 1; object-fit: contain; }
-.scrapbook-polaroid figcaption { margin-top: 15px; font: italic 12px/1.4 Georgia, serif; color: #85786c; text-align: center; }
-.scrapbook-section-title { font: italic 21px/1.3 Georgia, serif; font-weight: 400; color: #77667d; margin: 0 0 16px; }
+.scrapbook-polaroid figcaption { margin-top: 15px; font: italic calc(12 * var(--book-unit))/1.4 Georgia, serif; color: #85786c; text-align: center; }
+.scrapbook-section-title { font: italic calc(21 * var(--book-unit))/1.3 Georgia, serif; font-weight: 400; color: #77667d; margin: 0 0 16px; }
 .scrapbook-gifts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: center; gap: 12px; padding: 6px; }
-.scrapbook-gifts img { display: block; width: 100%; height: 96px; object-fit: contain; transform: rotate(var(--scrap-angle)); filter: drop-shadow(1px 3px 2px #665b4315); }
+.scrapbook-gifts img { display: block; width: 100%; height: calc(96 * var(--book-unit)); object-fit: contain; transform: rotate(var(--scrap-angle)); filter: drop-shadow(1px 3px 2px #665b4315); }
 .scrapbook-interview { border-bottom: 1px dashed #b2ac962e; padding-bottom: 17px; background: repeating-linear-gradient(transparent 0 25px, #9caba30c 25px 26px); }
-.scrapbook-question, .scrapbook-answer, .scrapbook-note-text { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font: 16px/1.65 Georgia, 'Times New Roman', serif; }
+.scrapbook-question, .scrapbook-answer, .scrapbook-note-text { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font: calc(16 * var(--book-unit))/1.65 Georgia, 'Times New Roman', serif; }
 .scrapbook-question { color: #786583; font-style: italic; margin-bottom: 9px; }
 .scrapbook-answer { color: #495d50; }
 .scrapbook-note-paper { position: relative; margin: 10px 5px 5px; padding: 25px 23px; background-image: url('./frosted-grain.svg'); box-shadow: 2px 4px 7px #64574122; transform: rotate(var(--scrap-angle)); }
 .scrapbook-note-text { color: #5a554d; }
-.scrapbook-empty { margin: auto 0; padding: 40px 12px; font: italic 24px/1.6 Georgia, serif; white-space: pre-line; color: #7a7b6b; text-align: center; }
+.scrapbook-empty { margin: auto 0; padding: 40px 12px; font: italic calc(24 * var(--book-unit))/1.6 Georgia, serif; white-space: pre-line; color: #7a7b6b; text-align: center; }
 .scrapbook-navigation { display: flex; justify-content: center; align-items: center; gap: 20px; margin-top: 25px; }
 .scrapbook-navigation button { background: #fff9ebd9; color: #5c655d; }
 .scrapbook-navigation button:disabled { opacity: .45; cursor: default; }
-.scrapbook-page-status { font: 12px/1.5 system-ui, sans-serif; color: #fff9eb; text-align: center; }
+.scrapbook-page-status { font: calc(12 * var(--book-unit))/1.5 system-ui, sans-serif; color: #fff9eb; text-align: center; }
 .scrapbook-overlay button:focus-visible { outline: 2px solid #806d9a; outline-offset: 4px; }
 .scrapbook-measure { position: absolute; top: 0; left: 0; visibility: hidden; pointer-events: none; }
 .scrapbook-measure .scrapbook-sheet-content { height: calc(var(--scrap-page-height) - 64px); }

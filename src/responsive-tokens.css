@@ -1,0 +1,33 @@
+/* 1440 x 900 is the unchanged desktop baseline. Both axes must have room:
+   1920 x 1080 => 1.25, 2560 x 1440 and larger => 1.5. Short ultrawides
+   cannot grow on width alone. These are lengths, never a transform or zoom. */
+:root {
+  --ui-unit: clamp(1px, min(calc(.25px + .0520833333vw), calc(-.25px + .1388888889dvh)), 1.5px);
+  --ui-body: calc(13.5 * var(--ui-unit));
+  --ui-title: calc(25 * var(--ui-unit));
+  --ui-secondary: calc(20 * var(--ui-unit));
+  --ui-small: calc(11 * var(--ui-unit));
+  --ui-source: calc(10 * var(--ui-unit));
+  --ui-panel: calc(410 * var(--ui-unit));
+  --ui-panel-min: calc(330 * var(--ui-unit));
+  --ui-padding: calc(22 * var(--ui-unit));
+  --ui-gap: calc(12 * var(--ui-unit));
+  --ui-avatar: calc(60 * var(--ui-unit));
+  --ui-photo: calc(110 * var(--ui-unit));
+  --ui-tools: calc(72 * var(--ui-unit));
+  --ui-tool-icon: calc(25 * var(--ui-unit));
+  --ui-tool-left: calc(32 * var(--ui-unit));
+  --ui-nav: calc(80 * var(--ui-unit));
+  --ui-nav-top: calc(46 * var(--ui-unit));
+  --ui-questions: calc(430 * var(--ui-unit));
+  --ui-answer: calc(370 * var(--ui-unit));
+  --ui-answer-min: calc(240 * var(--ui-unit));
+  --ui-answer-text: calc(15 * var(--ui-unit));
+  --ui-clearance: calc(28 * var(--ui-unit));
+  --ui-safe: clamp(24px, 4vw, 96px);
+  /* Books grow more gently: preserve their readable baseline and page layout. */
+  --book-unit: min(var(--ui-unit), 1.3px);
+}
+@media (max-width: 1100px) {
+  :root { --ui-unit: 1px; --ui-safe: 24px; }
+}

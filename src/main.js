@@ -1,5 +1,7 @@
 import * as THREE from 'three';
+import { readUiTokens, panelPlacement } from './responsive-ui.js';
 import { audioManager, DOOR_CLOSE_SOUND_DELAY } from './audio-manager.js';
+import { setupSoundscapeControl } from './soundscape-control.js';
 import { sceneResources, prepareScene, installSceneCleanup } from './scene-resources.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import gsap from 'gsap';
@@ -329,7 +331,8 @@ resizeScene();
 const projectedCorner = new THREE.Vector3();
 let previousLayout = '';
 function placeIntroduction() {
-  if (!characterBounds || innerWidth <= 1100 || reflection.active) return;
+  if (innerWidth <= 1100) { document.body.classList.remove('panel-below'); previousLayout = ''; return; }
+  if (!characterBounds || (reflection.active && previousLayout.startsWith(`${innerWidth},${innerHeight},`))) return;
   const layoutKey = `${innerWidth},${innerHeight},${camera.position.toArray()},${camera.quaternion.toArray()}`;
   if (layoutKey === previousLayout) return;
   previousLayout = layoutKey;
@@ -340,24 +343,25 @@ function placeIntroduction() {
   let rightEdge = -Infinity;
   for (const x of [characterBounds.left, characterBounds.right]) {
     for (const y of [0, characterBounds.height]) {
-      projectedCorner.set(x, y, 0).applyAxisAngle(THREE.Object3D.DEFAULT_UP, characterYaw).add(characterStanding).project(camera);
+      projectedCorner.set(x, y, 0).applyAxisAngle(THREE.Object3D.DEFAULT_UP, reflection.active ? character.rotation.y : characterYaw).add(reflection.active ? character.position : characterStanding).project(camera);
       rightEdge = Math.max(rightEdge, rect.left + (projectedCorner.x + 1) * rect.width / 2);
     }
   }
-  const left = Math.max(innerWidth * 0.55, rightEdge + 28);
-  const width = Math.min(410, innerWidth * 0.96 - left);
-  document.body.classList.toggle('panel-below', width < 330);
+  const { left, width, below } = panelPlacement(innerWidth, rightEdge, readUiTokens());
+  document.body.classList.toggle('panel-below', below);
   introduction.style.setProperty('--panel-left', `${left}px`);
-  introduction.style.setProperty('--panel-width', `${Math.max(330, width)}px`);
+  introduction.style.setProperty('--panel-width', `${width}px`);
 }
 let stickers, notes, reader, questions;
+setupSoundscapeControl({ button: document.querySelector('#soundscape'), manager: audioManager, occupation,
+  canUse: () => isOpen && !animating && !reader?.active });
 let decorationsReady = false;
 function updateReadHint() {
   document.querySelector('#note-read-hint').hidden = !reflection.canRead || !stickers?.history.records.some(record => record.type === 'note');
 }
 function refreshDecorations() { stickers?.refresh(); notes?.refresh(); updateReadHint(); }
 const reflection = setupReflectionMode({ presets: cameraViews, encounterYaw: characterYaw, camera, controls, panel: introduction, getCharacter: () => character, canEnter: () => isOpen && !animating && !reader?.active,
-  onStateChange: () => { if (isOpen && !animating) stickers?.load(); stickers?.cancel(); notes?.cancel(); refreshDecorations(); },
+  onStateChange: () => { previousLayout = ''; if (isOpen && !animating) stickers?.load(); stickers?.cancel(); notes?.cancel(); refreshDecorations(); },
   beforeSwitch: () => { if (reader?.active) reader.closeImmediately(); },
   onModeChange: (mode, phase) => { if (phase === 'leaving') questions?.leave(); else if (mode === 'questions') questions?.enter(); },
 });

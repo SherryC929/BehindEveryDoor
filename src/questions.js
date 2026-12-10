@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import gsap from 'gsap';
+import { readUiTokens } from './responsive-ui.js';
 import { conversations } from './conversation-data.js';
 import { createConversationPlayer } from './conversation-player.js';
 
@@ -60,26 +61,29 @@ export function setupQuestions({ camera, canvas, getCharacter, canAsk, occupatio
     const rect = canvas.getBoundingClientRect();
     const point = getCharacter().localToWorld(new THREE.Vector3(...headAnchor)).project(camera);
     const head = { x: rect.left + (point.x + 1) * rect.width / 2, y: rect.top + (1 - point.y) * rect.height / 2 };
-    const rightWidth = Math.min(430, innerWidth * .33), rightLeft = innerWidth * .96 - rightWidth;
-    const left = Math.max(116, head.x + ANSWER_GAP);
-    const width = Math.min(370, rightLeft - left - 26);
-    const flow = innerWidth <= 1100 || innerHeight < 780 || width < 240;
+    const ui = readUiTokens(), unit = ui.unit;
+    const rightWidth = Math.min(ui.questions, innerWidth * .33), rightLeft = innerWidth - ui.safe - rightWidth;
+    const toolsRight = document.querySelector('#reflection-tools')?.getBoundingClientRect().right || 104 * unit;
+    const left = Math.max(toolsRight + 12 * unit, head.x + ANSWER_GAP * unit);
+    const width = Math.min(ui.answer, rightLeft - left - 26 * unit);
+    const flow = innerWidth <= 1100 || innerHeight < 780 || width < ui.answerMin;
     document.body.classList.toggle('questions-flow', flow);
     root.style.setProperty('--questions-width', `${rightWidth}px`);
     root.style.setProperty('--answer-left', `${left}px`);
-    root.style.setProperty('--answer-width', `${Math.max(240, width)}px`);
+    root.style.setProperty('--answer-width', `${Math.max(ui.answerMin, width)}px`);
     const titleBottom = document.querySelector('.explore-back')?.getBoundingClientRect().bottom || 72;
-    const top = Math.max(titleBottom + 24, head.y - 30);
+    const top = Math.max(titleBottom + 24 * unit, head.y - 30 * unit);
     root.style.setProperty('--answer-top', `${top}px`);
     root.style.setProperty('--tail-top', `${Math.max(15, Math.min(answer.offsetHeight - 20, head.y - top))}px`);
-    root.style.setProperty('--question-top', `${titleBottom + 25}px`);
+    root.style.setProperty('--question-top', `${titleBottom + 25 * unit}px`);
     root.style.setProperty('--thinking-flow-top', `${hasTurn ? user.offsetHeight + 20 : 0}px`);
     // Full invisible answer text reserves dimensions before the first glyph.
     // The answer and choices occupy separate columns; only the user bubble
     // reserves vertical space above the choices, keeping all six accessible.
-    const optionsTop = hasTurn ? titleBottom + 25 + user.offsetHeight + 32 : titleBottom + 60;
+    const optionsTop = hasTurn ? titleBottom + 25 * unit + user.offsetHeight + 32 * unit : titleBottom + 60 * unit;
     root.style.setProperty('--options-top', `${optionsTop}px`);
-    if (!flow && optionsTop + options.offsetHeight + 70 > innerHeight) document.body.classList.add('questions-flow');
+    const choices = root.querySelector('.question-choices');
+    if (!flow && (optionsTop + choices.offsetHeight + 24 * unit > innerHeight || top + answer.offsetHeight + 24 * unit > innerHeight)) document.body.classList.add('questions-flow');
   }
   return {
     enter() { active = true; player.enter(); },

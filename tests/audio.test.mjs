@@ -50,28 +50,62 @@ test('rapid leave/resume cancels the old fade; sound effects reuse instances and
   assert.equal(f.tracks[1].loop, false); assert.equal(f.tracks[1].calls, 2);
 });
 
-test('ambient loop starts only after opening ends, survives mode-neutral time and resets on reopening', async () => {
+
+test('opening never starts ambience; explicit playback is once, full volume and restartable', async () => {
   const f = fixture(), occupation = { ambientAudio: 'ambient.mp3', ambientVolume: .48 };
   f.manager.openEncounter(occupation);
-  const ambient = f.tracks.find(t => t.src === 'ambient.mp3'), opening = f.tracks.find(t => t.src.includes('door%20open'));
-  assert.equal(ambient.calls, 0); opening.events.ended(); await Promise.resolve();
-  assert.equal(ambient.calls, 1); assert.equal(ambient.loop, true); assert.equal(ambient.volume, .48);
+  assert.equal(f.tracks.length, 1); assert.equal(f.tracks[0].events.ended, undefined);
+  assert.equal(f.manager.soundscapeState, 'idle');
+  await f.manager.playSoundscape(occupation);
+  const ambient = f.tracks[1];
+  assert.equal(ambient.loop, false); assert.equal(ambient.volume, .48);
+  assert.equal(f.manager.soundscapeState, 'playing');
   ambient.currentTime = 12; f.step(); assert.equal(ambient.currentTime, 12);
-  f.manager.beginClosing(); f.step(); assert.equal(ambient.paused, true);
-  f.manager.closeDoorSound(); assert.equal(f.tracks.find(t => t.src.includes('door%20close')).calls, 1);
-  f.manager.closeDoorSound(); assert.equal(f.tracks.find(t => t.src.includes('door%20close')).calls, 1);
-  f.manager.openEncounter(occupation); opening.events.ended(); assert.equal(ambient.currentTime, 0);
-  assert.equal(f.tracks.filter(t => t.src === 'ambient.mp3').length, 1);
+  await f.manager.playSoundscape(occupation); assert.equal(ambient.calls, 1);
+  f.manager.stopSoundscape(); f.step();
+  assert.equal(ambient.paused, true); assert.equal(ambient.currentTime, 0);
+  assert.equal(f.manager.soundscapeState, 'idle');
+  await f.manager.playSoundscape(occupation); assert.equal(ambient.calls, 2);
+  ambient.events.ended(); assert.equal(f.manager.soundscapeState, 'idle');
+  assert.equal(ambient.currentTime, 0); assert.equal(ambient.events.ended, undefined);
+  f.step(); assert.equal(ambient.calls, 2);
 });
 
-test('close, Scrapbook and page exit cancel stale opening listeners and pending closing sound', () => {
-  for (const stop of ['beginClosing', 'stopEncounter', 'suspend']) {
-    const f = fixture(); f.manager.openEncounter({ ambientAudio: 'ambient.mp3' });
-    const opening = f.tracks.find(t => t.src.includes('door%20open')), ended = opening.events.ended;
-    f.manager[stop](); ended();
-    assert.equal(f.tracks.find(t => t.src === 'ambient.mp3').calls, 0);
-    assert.equal(opening.events.ended, undefined);
+test('close, Scrapbook, Gallery and page exit reset soundscape without restarting on reopen', async () => {
+  for (const stop of ['beginClosing', 'stopEncounter', 'suspend', 'enterGallery']) {
+    const f = fixture(); await f.manager.playSoundscape({ ambientAudio: 'ambient.mp3' });
+    const ambient = f.tracks[0], ended = ambient.events.ended;
+    ambient.currentTime = 12; f.manager[stop](); f.step(); ended();
+    assert.equal(ambient.paused, true); assert.equal(ambient.currentTime, 0);
+    assert.equal(f.manager.soundscapeState, 'idle');
+    f.manager.openEncounter(); assert.equal(ambient.calls, 1);
+    f.manager.beginClosing(); f.manager.closeDoorSound(); f.manager.closeDoorSound();
+    assert.equal(f.tracks.find(t => t.src.includes('door%20close')).calls, 1);
     f.manager.stopEncounter(); f.manager.closeDoorSound();
-    assert.equal(f.tracks.some(t => t.src.includes('door%20close')), false);
+    assert.equal(f.tracks.find(t => t.src.includes('door%20close')).calls, 1);
+  }
+});
+
+test('failed playback and stale async completions cannot change a newer soundscape state', async () => {
+  const f = fixture(), occupation = { ambientAudio: 'ambient.mp3' };
+  const states = []; const unsubscribe = f.manager.subscribeSoundscape(state => states.push(state));
+  await f.manager.playSoundscape(occupation); const ambient = f.tracks[0];
+  ambient.events.error(); assert.equal(f.manager.soundscapeState, 'idle');
+  ambient.reject = true; await f.manager.playSoundscape(occupation);
+  assert.equal(f.manager.soundscapeState, 'idle'); assert.equal(ambient.events.ended, undefined);
+  let resolve; ambient.play = () => new Promise(done => { resolve = done; });
+  const pending = f.manager.playSoundscape(occupation);
+  assert.equal(f.manager.soundscapeState, 'loading');
+  await f.manager.playSoundscape(occupation); // duplicate while loading is ignored
+  const staleEnded = ambient.events.ended;
+  f.manager.suspend(); resolve(); await pending; staleEnded();
+  assert.equal(f.manager.soundscapeState, 'idle');
+  assert.equal(ambient.currentTime, 0); assert.equal(ambient.paused, true);
+  unsubscribe(); const count=states.length; f.manager.stopEncounter(); assert.equal(states.length,count);
+});
+
+test('all six exact-case ambient files remain present', () => {
+  for (const folder of ['Lamplighter','Foley Artist','Perfumer','Piano Tuner','Beekeeper','Aquarist']) {
+    assert.ok(fs.existsSync(new URL('../assets/'+folder+'/Audio.mp3', import.meta.url)));
   }
 });
