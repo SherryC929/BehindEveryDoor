@@ -15,10 +15,12 @@ const makeEncounter = new Function('THREE', 'gsap', 'sampleEncounter', 'characte
   const entrance = { progress: 0 }, characterMaterial = { opacity: .42 };
   const reflection = { active: false, setReady() {} };
   const interactions = { visit() {} }, occupationId = 'lamplighter';
+  const sounds = [], occupation = {}, DOOR_CLOSE_SOUND_DELAY = .5;
+  const audioManager = { openEncounter() { sounds.push('doorOpen'); }, beginClosing() {}, closeDoorSound() { sounds.push('doorClose'); } };
   function updateEncounter() { characterMaterial.opacity = sampleEncounter(entrance.progress, character.position); }
   updateEncounter();
   ${toggleSource}
-  return { toggleDoor, character, hinge, introduction, characterMaterial,
+  return { toggleDoor, character, hinge, introduction, characterMaterial, sounds,
     get timeline() { return encounterTimeline; }, get busy() { return animating; } };
 `);
 
@@ -125,6 +127,17 @@ test('shared labels synchronize character and panel through repeated open/close 
     assert.equal(s.busy, false);
   }
   gsap.ticker.sleep();
+});
+
+test('opening sound follows hinge start and closing sound is delayed 500ms without changing animation', () => {
+  const s = makeEncounter(THREE, gsap, sampleEncounter, characterHome, characterStanding);
+  s.toggleDoor(); const opening = s.timeline.pause(); s.toggleDoor();
+  opening.seek(.1, false); assert.deepEqual(s.sounds, ['doorOpen']);
+  opening.seek(2.2, false); s.toggleDoor(); const closing = s.timeline.pause(); s.toggleDoor();
+  closing.seek(.59, false); assert.deepEqual(s.sounds, ['doorOpen']);
+  closing.seek(1.09, false); assert.deepEqual(s.sounds, ['doorOpen']);
+  closing.seek(1.11, false); assert.deepEqual(s.sounds, ['doorOpen', 'doorClose']);
+  closing.seek(2.2, false); gsap.ticker.sleep();
 });
 
 test('single Bezier connects exported endpoints directly without a corrected landing', () => {

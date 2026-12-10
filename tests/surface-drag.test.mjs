@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createSurfaceDrag } from '../src/surface-drag.js';
+import { audioManager } from '../src/audio-manager.js';
 
 class Element extends EventTarget {
   style = {}; captured = null;
@@ -11,12 +12,13 @@ class Element extends EventTarget {
 }
 test('pointer capture, single commit, invalid drop, Escape, interruption and mode guards', () => {
   const previousWindow = globalThis.window, previousDocument = globalThis.document;
+  const previousPlay = audioManager.play, sounds = []; audioManager.play = name => sounds.push(name);
   const win = new EventTarget(), doc = new EventTarget(), ghosts = [], classes = new Set();
   doc.createElement = () => { const node = new Element(); ghosts.push(node); return node; };
   doc.body = { append() {}, classList: { add: name => classes.add(name), remove: name => classes.delete(name) } };
   globalThis.window = win; globalThis.document = doc;
   let enabled = true, commits = 0, discards = 0, previews = 0, hint;
-  const history = { makePreview() { previews++; return {}; }, position(mesh, point) { mesh.point = point; }, commit(mesh) { assert.equal(mesh.point.x, 50); commits++; }, discard() { discards++; } };
+  const history = { makePreview() { previews++; return {}; }, position(mesh, point) { mesh.point = point; }, commit(mesh) { assert.equal(mesh.point.x, 50); commits++; return { id: String(commits) }; }, discard() { discards++; } };
   const surface = { pick: x => x === 50 ? { x: 50, y: 2 } : null };
   const source = new Element();
   const pointer = (target, type, x = 0, id = 1) => target.dispatchEvent(Object.assign(new Event(type, { cancelable: true }), { pointerId: id, button: 0, clientX: x, clientY: 20 }));
@@ -37,5 +39,10 @@ test('pointer capture, single commit, invalid drop, Escape, interruption and mod
     pointer(source, 'pointerdown'); enabled = false; pointer(win, 'pointerup', 50); assert.equal(discards, 6); assert.equal(commits, 1);
     const count = previews; pointer(source, 'pointerdown'); assert.equal(previews, count);
     assert.ok(ghosts.every(ghost => ghost.removed));
-  } finally { drag?.destroy(); globalThis.window = previousWindow; globalThis.document = previousDocument; }
+    assert.deepEqual(sounds, ['placement']);
+    enabled = true; drag.bind(new Element(), { type: 'note', texture: {}, url: '/note.png' });
+    const note = new Element(); drag.bind(note, { type: 'note', texture: {}, url: '/note.png' });
+    pointer(note, 'pointerdown'); pointer(win, 'pointerup', 50);
+    assert.deepEqual(sounds, ['placement', 'placement']);
+  } finally { drag?.destroy(); audioManager.play = previousPlay; globalThis.window = previousWindow; globalThis.document = previousDocument; }
 });

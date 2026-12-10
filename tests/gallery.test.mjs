@@ -10,7 +10,7 @@ test('12 distinct visual instances reference six existing occupations twice each
   assert.equal(galleryDoors.length, 12); assert.equal(new Set(galleryDoors.map(item => item.id)).size, 12);
   for (const id of Object.keys(occupationConfig)) assert.equal(galleryDoors.filter(item => item.occupationId === id).length, 2);
   assert.equal(new Set(galleryDoors.map(item => item.position[2])).size > 3, true);
-  assert.equal(galleryDoors.filter(item => occupationConfig[item.occupationId].enabled).length, 6);
+  assert.equal(galleryDoors.filter(item => occupationConfig[item.occupationId].enabled).length, 12);
 });
 test('overview contains every full PNG plane on desktop and narrow aspect ratios', () => {
   for (const aspect of [16 / 9, 4 / 3, 390 / 844]) {
@@ -27,7 +27,7 @@ test('camera clamps invalid restored values and keeps zoom in front of all doors
   assert.equal(view.x, galleryCamera.panX); assert.equal(view.y, -galleryCamera.panY);
   assert.equal(view.z, galleryCamera.minDistance);
   for (const item of galleryDoors) assert.ok(clampGalleryView({ x: item.position[0], y: item.position[1], z: -999 }, 1.5).z >= item.position[2] + galleryCamera.closeDistance);
-  assert.deepEqual(clampGalleryView(null, 1.5), { x: 0, y: 0, z: overviewDistance(1.5) });
+  assert.deepEqual(clampGalleryView(null, 1.5), { x: 0, y: 0, z: overviewDistance(1.5) / galleryCamera.initialMagnification });
   assert.deepEqual(clampGalleryView(view, 1.5), view);
 });
 
@@ -41,11 +41,11 @@ test('GSAP cache reproduces DataCloneError; actual navigation saves only numbers
   globalThis.history = { get state() { return state; }, replaceState(value) { state = structuredClone(value); }, pushState(value, _, next) { state = structuredClone(value); url = String(next); } };
   globalThis.location = { get href() { return url; }, reload() { reloads++; } };
   try {
-    for (const id of ['lamplighter', 'foley-artist', 'perfumer']) {
+    for (const id of Object.keys(occupationConfig)) {
       await enterOccupation(id, view); await revealScene(); assert.equal(new URL(url).searchParams.get('occupation'), id);
       assert.deepEqual(state.exploreView, gallerySnapshot(view));
     }
-    assert.equal(reloads, 3);
+    assert.equal(reloads, 6);
   } finally { globalThis.history = oldHistory; globalThis.location = oldLocation; globalThis.document = oldDocument; }
 });
 
@@ -67,9 +67,19 @@ test('mouse anchor stays projected in place, all edge doors have close-up and ov
 });
 test('occupation and return navigation preserve the GitHub Pages base and other query values', () => {
   const start = 'https://sherryc929.github.io/BehindEveryDoor/?demo=1';
-  for (const id of ['lamplighter', 'foley-artist', 'perfumer']) {
+  for (const id of Object.keys(occupationConfig)) {
     const url = occupationURL(start, id);
     assert.equal(url.pathname, '/BehindEveryDoor/'); assert.equal(url.searchParams.get('occupation'), id);
     assert.equal(exploreURL(url.href).href, start);
+  }
+});
+
+test('first arrival is closer while explicit overview and historical views stay distinct', () => {
+  for (const aspect of [16 / 9, 390 / 844]) {
+    const first = clampGalleryView(null, aspect), overview = { x: 0, y: 0, z: overviewDistance(aspect) };
+    assert.ok(Math.abs(overview.z / first.z - 1.7) < 1e-10);
+    assert.deepEqual(clampGalleryView(overview, aspect), overview);
+    const saved = { x: 4, y: -2, z: first.z + 2 };
+    assert.deepEqual(clampGalleryView(saved, aspect), saved);
   }
 });

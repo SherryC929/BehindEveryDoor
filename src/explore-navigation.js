@@ -1,5 +1,6 @@
 // Navigation state belongs to this browser history entry, not interaction storage.
 import { coverScene, showSceneError } from './scene-transition.js';
+import { decorateStoryButton } from './story-navigation.js';
 export function occupationURL(href, id) {
   const url = new URL(href); url.searchParams.set('occupation', id); return url;
 }
@@ -22,6 +23,7 @@ export async function enterOccupation(id, view) {
 }
 export function setupExploreBack() {
   const back = document.createElement('button'); back.type = 'button'; back.className = 'explore-back'; back.textContent = 'Back to Explore';
+  decorateStoryButton(back, 'journey');
   back.addEventListener('click', async () => {
     if (!await coverScene()) return;
     try {

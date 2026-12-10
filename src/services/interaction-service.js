@@ -5,7 +5,7 @@ const now = () => new Date().toISOString();
 const date = value => typeof value === 'string' && Number.isFinite(Date.parse(value)) ? value : null;
 const vector = value => Array.isArray(value) && value.length === 3 && value.every(Number.isFinite);
 const validId = id => typeof id === 'string' && id.length > 0 && !['__proto__', 'constructor', 'prototype'].includes(id);
-const emptyOccupation = occupationId => ({ occupationId, firstVisitedAt: null, lastVisitedAt: null, isFavorite: false, favoritedAt: null, conversations: [], stickers: [], notes: [], noteDraft: null });
+const emptyOccupation = occupationId => ({ occupationId, firstVisitedAt: null, lastVisitedAt: null, conversations: [], stickers: [], notes: [], noteDraft: null });
 export function createInteractionService(adapter = new LocalStorageAdapter()) {
   let state = { schemaVersion: 1, visitorId: newId(), createdAt: now(), updatedAt: now(), occupations: {}, migrations: {} };
   let queue = Promise.resolve(), error = null, initialization;
@@ -27,13 +27,15 @@ export function createInteractionService(adapter = new LocalStorageAdapter()) {
         state.visitorId = validId(loaded.visitorId) ? loaded.visitorId : state.visitorId;
         state.createdAt = date(loaded.createdAt) || state.createdAt;
         state.updatedAt = date(loaded.updatedAt) || state.updatedAt;
-        state.migrations = { favoritesV1: loaded.migrations?.favoritesV1 === true };
+        state.migrations = loaded.migrations && typeof loaded.migrations === 'object' ? clone(loaded.migrations) : {};
         const seen = new Set();
         for (const [id, source] of Object.entries(loaded.occupations)) {
           if (!validId(id) || !source || typeof source !== 'object') continue;
           const dest = occupation(id);
-          for (const key of ['firstVisitedAt', 'lastVisitedAt', 'favoritedAt']) dest[key] = date(source[key]);
-          dest.isFavorite = source.isFavorite === true;
+          for (const key of ['firstVisitedAt', 'lastVisitedAt']) dest[key] = date(source[key]);
+          // Retain retired fields verbatim for compatibility, without interpreting
+          // them as state or exposing a favorite API. No migration or cleanup.
+          for (const key of ['isFavorite', 'favoritedAt']) if (Object.hasOwn(source, key)) dest[key] = clone(source[key]);
           const questions = new Set();
           for (const item of Array.isArray(source.conversations) ? source.conversations : []) {
             if (!item || !validId(item.id) || seen.has(item.id) || !validId(item.questionId) || questions.has(item.questionId) || typeof item.question !== 'string' || typeof item.answer !== 'string') continue;
@@ -50,11 +52,7 @@ export function createInteractionService(adapter = new LocalStorageAdapter()) {
           if (draft && typeof draft.text === 'string' && /^#[0-9a-f]{6}$/i.test(draft.color)) dest.noteDraft = { text: draft.text.slice(0, 160), color: draft.color, updatedAt: date(draft.updatedAt) || now() };
         }
       }
-      if (!state.migrations.favoritesV1) {
-        for (const id of await adapter.legacyFavorites?.() || []) if (validId(id)) { const entry = occupation(id); entry.isFavorite = true; entry.favoritedAt ||= now(); }
-        state.migrations.favoritesV1 = true;
-        await persist(); // Legacy key intentionally retained; marker makes migration idempotent.
-      }
+      if (!loaded) await persist(); // Initialize a new local record, never migrate existing data.
     } catch (e) { error = e.message; notify(); }
     return api;
   }
@@ -63,12 +61,10 @@ export function createInteractionService(adapter = new LocalStorageAdapter()) {
     get error() { return error; }, flush: () => queue, exportData: () => clone(state),
     getOccupationInteractions: id => clone(state.occupations[id] || emptyOccupation(id)),
     getVisitedOccupations: () => clone(Object.values(state.occupations).filter(item => item.firstVisitedAt)),
-    getFavoriteOccupations: () => clone(Object.values(state.occupations).filter(item => item.isFavorite)),
     getConversationHistory: id => clone(state.occupations[id]?.conversations || []),
     getPlacedStickers: id => clone(state.occupations[id]?.stickers || []),
     getPlacedNotes: id => clone(state.occupations[id]?.notes || []),
     visit(id) { const entry = occupation(id); entry.firstVisitedAt ||= now(); entry.lastVisitedAt = now(); return persist(); },
-    setFavorite(id, value) { const entry = occupation(id); entry.isFavorite = Boolean(value); entry.favoritedAt = value ? entry.favoritedAt || now() : null; return persist(); },
     ask(id, entry) { const list = occupation(id).conversations; const existing = list.find(item => item.questionId === entry.id); if (existing) { existing.lastAskedAt = now(); existing.timesAsked++; } else list.push({ id: newId(), occupationId: id, questionId: entry.id, question: entry.question, answer: entry.answer, firstAskedAt: now(), lastAskedAt: now(), timesAsked: 1 }); return persist(); },
     savePlacement(id, record) {
       const type = record.type, list = occupation(id)[`${type}s`];

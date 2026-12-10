@@ -5,7 +5,7 @@ export function scrapbookChapters(service, occupations, assets) {
     .sort((a, b) => Date.parse(a.firstVisitedAt) - Date.parse(b.firstVisitedAt) || a.occupationId.localeCompare(b.occupationId))
     .map(entry => ({
       id: entry.occupationId, title: occupations[entry.occupationId].title,
-      profile: occupations[entry.occupationId].profileImage, date: entry.firstVisitedAt, favorite: entry.isFavorite,
+      profile: occupations[entry.occupationId].profileImage, date: entry.firstVisitedAt,
       conversations: service.getConversationHistory(entry.occupationId).sort((a, b) => Date.parse(a.firstAskedAt) - Date.parse(b.firstAskedAt)).map(({ id, question, answer }) => ({ id, question, answer })),
       stickers: service.getPlacedStickers(entry.occupationId).sort((a, b) => a.order - b.order).map(({ id, assetId }) => ({ id, url: images.get(assetId) })).filter(item => item.url),
       notes: service.getPlacedNotes(entry.occupationId).sort((a, b) => a.order - b.order).map(({ id, text, color }) => ({ id, text, color })),

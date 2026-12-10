@@ -26,18 +26,18 @@ test('opening/closing preserves existing scene permissions and paused state with
   }
 });
 
-test('empty, favorite-only and visited-only chapters contain no invented interactions or drafts', async () => {
+test('empty and visited-only chapters contain no invented interactions or drafts', async () => {
   const { service } = await fixture();
   assert.deepEqual(scrapbookChapters(service, occupations, assets), []);
-  await service.setFavorite('lamplighter', true);
+
   assert.deepEqual(scrapbookChapters(service, occupations, assets), []);
   await service.visit('lamplighter'); await service.saveDraft('lamplighter', { text: 'Private draft', color: '#e3dcf0' });
   const chapter = scrapbookChapters(service, occupations, assets)[0];
-  assert.equal(chapter.profile, 'profile.png'); assert.equal(chapter.favorite, true);
+  assert.equal(chapter.profile, 'profile.png'); assert.equal(Object.hasOwn(chapter, 'favorite'), false);
   assert.deepEqual(chapterBlocks(chapter).right, []); assert.equal(chapterBlocks(chapter).left.length, 1);
   assert.equal(JSON.stringify(chapter).includes('Private draft'), false);
-  await service.setFavorite('lamplighter', false);
-  assert.equal(scrapbookChapters(service, occupations, assets)[0].favorite, false);
+
+
 });
 test('all six exact answers, repeated sticker instances, Undo, reload and occupation isolation', async () => {
   const { service, adapter } = await fixture(); await service.visit('lamplighter'); await service.visit('weaver');

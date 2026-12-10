@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { audioManager, DOOR_CLOSE_SOUND_DELAY } from './audio-manager.js';
 import { sceneResources, prepareScene, installSceneCleanup } from './scene-resources.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import gsap from 'gsap';
@@ -6,7 +7,7 @@ import { occupations } from './data/occupations.js';
 import { interactions } from './services/interaction-service.js';
 import { createNoteAsset } from './note-texture.js';
 import { resolveOccupation } from './data/occupation-config.js';
-import { createDoorGeometry, createCharacterEncounter } from './occupation-geometry.js';
+import { createDoorGeometry, createCharacterEncounter, traceFrameShape } from './occupation-geometry.js';
 const occupationId = resolveOccupation(location.search);
 const occupation = occupations[occupationId];
 const cameraViews = occupation.cameras;
@@ -14,7 +15,6 @@ const { characterHome, characterStanding, characterYaw, sampleEncounter } = crea
 const { doorImage: doorUrl, characterImage: lamplighterUrl, profileImage: profileUrl, archiveImage: archiveUrl } = occupations[occupationId];
 
 import './style.css';
-import { setupFavoriteControl } from './favorite-control.js';
 import { setupPanelEffects } from './panel-effects.js';
 import { setupPanelPagination } from './panel-pagination.js';
 
@@ -46,7 +46,6 @@ setupPanelEffects(introduction);
 document.querySelector('#exhibit-avatar').fetchPriority = 'low';
 document.querySelector('#character-title').textContent = occupation.title;
 setupPanelPagination(introduction, occupation.pages, archiveUrl);
-setupFavoriteControl(document.querySelector('#save-occupation'), document.querySelector('#save-status'), occupationId, occupation.title);
 const scene = new THREE.Scene();
 const camera = new THREE.PerspectiveCamera(cameraViews.encounter.fov, innerWidth / innerHeight, 0.1, 50);
 camera.position.fromArray(cameraViews.encounter.position);
@@ -216,12 +215,18 @@ scene.add(shadow);
 const doorReady = sceneResources.texture(doorUrl).then(texture => {
   texture.colorSpace = THREE.SRGBColorSpace;
   texture.anisotropy = renderer.capabilities.getMaxAnisotropy();
-  const artwork = new THREE.MeshBasicMaterial({ map: texture });
+  const artwork = new THREE.MeshBasicMaterial({ map: texture, ...(occupation.door.traceAlpha ? { transparent: true, alphaTest: .05, depthWrite: true } : {}) });
+  let frameShape = outerShape;
+  if (occupation.door.traceAlpha) {
+    const canvas = document.createElement('canvas'); canvas.width = texture.image.width; canvas.height = texture.image.height;
+    const context = canvas.getContext('2d'); context.drawImage(texture.image, 0, 0);
+    frameShape = traceFrameShape(context.getImageData(0, 0, canvas.width, canvas.height).data, canvas.width, canvas.height, occupation.door);
+  }
   // Extrusions supply mint edges/back; image-mapped caps sit only on the front.
-  const frameBody = new THREE.Mesh(new THREE.ExtrudeGeometry(outerShape, { depth: 0.14, bevelEnabled: false, curveSegments: 64 }), edgeMaterial);
+  const frameBody = new THREE.Mesh(new THREE.ExtrudeGeometry(frameShape, { depth: 0.14, bevelEnabled: false, curveSegments: 64 }), edgeMaterial);
   frameBody.position.z = -0.1;
   scene.add(frameBody);
-  const frameGeometry = new THREE.ShapeGeometry(outerShape, 64);
+  const frameGeometry = new THREE.ShapeGeometry(frameShape, 64);
   mapImageUVs(frameGeometry, texture.image);
   const frameFace = new THREE.Mesh(frameGeometry, artwork);
   frameFace.position.z = 0.041;
@@ -262,7 +267,7 @@ function toggleDoor() {
       .addLabel('openingStart', 0)
       .addLabel('encounterStart', 0.6)
       .addLabel('encounterEnd', 2.2)
-      .to(hinge.rotation, { y: -THREE.MathUtils.degToRad(100), duration: 1.3 }, 'openingStart')
+      .to(hinge.rotation, { y: -THREE.MathUtils.degToRad(100), duration: 1.3, onStart: () => audioManager.openEncounter(occupation) }, 'openingStart')
       .to(portalMaterial.uniforms.strength, { value: 1.3, duration: 1.3 }, 'openingStart')
       // Both tweens share their start, duration and easing. The moving-panel
       // clearance test covers the overlap, not just the fully open door.
@@ -270,6 +275,7 @@ function toggleDoor() {
       .to(entrance, { progress: 1, duration: 1.6, ease: 'sine.inOut', onUpdate: updateEncounter }, 'encounterStart')
       .fromTo(introduction, { autoAlpha: 0, x: 10 }, { autoAlpha: 1, x: 0, duration: 1.6, ease: 'sine.inOut' }, 'encounterStart');
   } else {
+    audioManager.beginClosing();
     reflection.setReady(false);
     introduction.setAttribute('aria-hidden', 'true');
     encounterTimeline
@@ -280,6 +286,7 @@ function toggleDoor() {
       .to(entrance, { progress: 0, duration: 1.6, ease: 'sine.inOut', onUpdate: updateEncounter }, 'retreatStart')
       .to(introduction, { autoAlpha: 0, x: 10, duration: 1.6, ease: 'sine.inOut' }, 'retreatStart')
       .to(hinge.rotation, { y: 0, duration: 1.6 }, 'doorClosingStart')
+      .call(() => audioManager.closeDoorSound(), [], `doorClosingStart+=${DOOR_CLOSE_SOUND_DELAY}`)
       .to(portalMaterial.uniforms.strength, { value: 0.65, duration: 1.6 }, 'doorClosingStart');
   }
 }
@@ -377,6 +384,7 @@ stickers.ready.then(() => {
 });
 const scrapbook = setupScrapbook({ service: interactions, occupations, assets: stickerAssets,
   suspend() {
+    audioManager.stopEncounter();
     // Pause, rather than reset, all existing GSAP playheads. The book uses its
     // own short native opacity transition, independent of the scene timeline.
     return suspendScrapbookScene(controls, gsap.globalTimeline, () => { stickers.cancel(); notes.cancel(); });

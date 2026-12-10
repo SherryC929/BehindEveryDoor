@@ -14,7 +14,7 @@ export const galleryDoors = [
   ['honey-low', 'beekeeper', -2.8, -3.7, -3, 3.6, -.08],
   ['piano-middle', 'piano-tuner', 2.8, -3.3, -4, 3.8, .12],
 ].map(([id, occupationId, x, y, z, height, yaw], index) => ({ id, occupationId, position: [x * 1.35, y * 1.35, z * 1.25], height, yaw, phase: index * 1.73, speed: .38 + index % 4 * .035 }));
-export const galleryCamera = { fov: 42, minDistance: -1.5, closeDistance: 5.3, panX: 12.5, panY: 6.5, floatAmplitude: .09, overviewWidth: 29, overviewHeight: 17.5 };
+export const galleryCamera = { fov: 42, initialMagnification: 1.7, minDistance: -1.5, closeDistance: 5.3, panX: 12.5, panY: 6.5, floatAmplitude: .09, overviewWidth: 29, overviewHeight: 17.5 };
 export function minimumCameraZ(x, y) {
   // Dolly may pass the depth of an off-screen door, never through a nearby one.
   return galleryDoors.reduce((z, item) => Math.abs(x - item.position[0]) < item.height * .32 + .4 && Math.abs(y - item.position[1]) < item.height / 2 + .4 ? Math.max(z, item.position[2] + galleryCamera.closeDistance) : z, galleryCamera.minDistance);
@@ -27,7 +27,8 @@ export function clampGalleryView(view, aspect) {
   const max = overviewDistance(aspect) * 1.15;
   const finite = (value, fallback) => Number.isFinite(value) ? value : fallback;
   const x = Math.max(-galleryCamera.panX, Math.min(galleryCamera.panX, finite(view?.x, 0))), y = Math.max(-galleryCamera.panY, Math.min(galleryCamera.panY, finite(view?.y, 0)));
-  return { x, y, z: Math.max(minimumCameraZ(x, y), Math.min(max, finite(view?.z, overviewDistance(aspect)))) };
+  // Missing history starts closer; explicit Overview and restored z are unchanged.
+  return { x, y, z: Math.max(minimumCameraZ(x, y), Math.min(max, finite(view?.z, overviewDistance(aspect) / galleryCamera.initialMagnification))) };
 }
 export function anchoredZoom(view, anchor, factor, aspect) {
   const distance = Math.max(galleryCamera.closeDistance, (view.z - anchor.z) * factor);

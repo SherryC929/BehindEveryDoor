@@ -1,21 +1,16 @@
 import { scrapbookChapters, chapterBlocks, paginateBlocks, splitTextBlock, paperAngle } from './scrapbook-layout.js';
 import './scrapbook.css';
+import { decorateStoryButton } from './story-navigation.js';
 
 const element = (tag, className, text) => {
   const node = document.createElement(tag); node.className = className;
   if (text !== undefined) node.textContent = text;
   return node;
 };
-function icon(button, path) {
-  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-  svg.setAttribute('viewBox', '0 0 24 24'); svg.setAttribute('aria-hidden', 'true');
-  const line = document.createElementNS(svg.namespaceURI, 'path'); line.setAttribute('d', path); svg.append(line); button.append(svg);
-}
+
 export function setupScrapbook({ service, occupations, assets, suspend }) {
   const entry = element('button', 'scrapbook-entry'); entry.type = 'button';
-  entry.setAttribute('aria-label', 'Open My Scrapbook');
-  icon(entry, 'M12 5C8 2 4 3 2 4v15c3-2 7-1 10 1 3-2 7-3 10-1V4c-2-1-6-2-10 1Zm0 0v15');
-  entry.append(element('span', '', 'Scrapbook')); entry.setAttribute('aria-haspopup', 'dialog');
+  decorateStoryButton(entry, 'scrapbook'); entry.setAttribute('aria-haspopup', 'dialog');
   const overlay = element('div', 'scrapbook-overlay'); overlay.hidden = true;
   const dialog = element('section', 'scrapbook-dialog'); dialog.setAttribute('role', 'dialog'); dialog.setAttribute('aria-modal', 'true'); dialog.setAttribute('aria-labelledby', 'scrapbook-title');
   const toolbar = element('div', 'scrapbook-toolbar'), title = element('h2', '', 'My Scrapbook'); title.id = 'scrapbook-title';
@@ -34,10 +29,6 @@ export function setupScrapbook({ service, occupations, assets, suspend }) {
     if (block.kind === 'portrait') {
       const chapter = block.chapter, line = element('div', 'scrapbook-name');
       line.append(element('h3', '', chapter.title));
-      const heart = element('button', 'scrapbook-heart'); heart.type = 'button'; heart.dataset.favorite = chapter.id;
-      heart.setAttribute('aria-pressed', String(chapter.favorite)); heart.setAttribute('aria-label', `${chapter.favorite ? 'Remove' : 'Save'} ${chapter.title} ${chapter.favorite ? 'from' : 'to'} My Scrapbook`);
-      icon(heart, 'M20.4 4.6a5.4 5.4 0 0 0-7.6 0L12 5.4l-.8-.8a5.4 5.4 0 0 0-7.6 7.6L12 20.6l8.4-8.4a5.4 5.4 0 0 0 0-7.6Z');
-      heart.addEventListener('click', () => { service.setFavorite(chapter.id, !service.getOccupationInteractions(chapter.id).isFavorite); }); line.append(heart);
       const date = new Intl.DateTimeFormat('en-US', { month: 'long', day: 'numeric', year: 'numeric' }).format(new Date(chapter.date));
       node.append(line, element('p', 'scrapbook-date', `We first met on ${date}`));
       const photo = element('figure', 'scrapbook-polaroid'), image = element('img', ''); image.src = chapter.profile; image.alt = `${chapter.title} illustrated portrait`; image.width = image.height = 260;
@@ -64,7 +55,6 @@ export function setupScrapbook({ service, occupations, assets, suspend }) {
     return page;
   }
   function show(animate = false) {
-    const focusId = document.activeElement?.dataset.favorite;
     index = Math.max(0, Math.min(index, pages.length - 1)); if (!single) index -= index % 2;
     book.replaceChildren();
     const count = single ? 1 : 2;
@@ -76,7 +66,6 @@ export function setupScrapbook({ service, occupations, assets, suspend }) {
     previous.disabled = index === 0; next.disabled = index + count >= pages.length;
     status.textContent = pages.length ? `${pages[index].title} · ${index + 1}${!single && pages[index + 1] ? `–${index + 2}` : ''} / ${pages.length}` : 'My Scrapbook';
     if (animate && !matchMedia('(prefers-reduced-motion: reduce)').matches) book.animate([{ opacity: .25 }, { opacity: 1 }], { duration: 180, easing: 'ease-out' });
-    if (focusId) [...book.querySelectorAll('[data-favorite]')].find(button => button.dataset.favorite === focusId)?.focus({ preventScroll: true });
   }
   async function rebuild(force = false) {
     if (!active) return;

@@ -1,4 +1,5 @@
 // Shared pointer lifecycle for stickers and future note artwork.
+import { audioManager } from './audio-manager.js';
 export function createSurfaceDrag({ surface, history, canStart, isBlocked = () => false, onChange = () => {}, onHint = () => {}, onCommit = () => {}, noun = 'sticker' }) {
   let drag = null;
   let endedAt = -Infinity;
@@ -13,7 +14,7 @@ export function createSurfaceDrag({ surface, history, canStart, isBlocked = () =
     document.body.classList.remove('surface-dragging');
     endedAt = performance.now();
     onHint(`Drag ${noun === 'note' ? 'your note' : 'a sticker'} onto the door.`);
-    if (record) onCommit(record);
+    if (record) { audioManager.play('placement'); onCommit(record); }
     onChange();
   }
   function move(event) {

@@ -1,6 +1,8 @@
 .gallery-mode #scene { height: 100dvh; width: 100%; }
 .gallery-mode canvas { transform: none; }
 .gallery-mode { overflow: hidden; }
+body.gallery-mode { background: radial-gradient(ellipse at 12% 25%, #dcece2 0%, transparent 72%), radial-gradient(ellipse at 85% 18%, #e1edf3 0%, transparent 75%), radial-gradient(ellipse at 85% 78%, #f3e5e7 0%, transparent 75%), radial-gradient(ellipse at 40% 100%, #f7edda 0%, transparent 70%), #faf8ef; }
+body.gallery-mode::before { content: none; }
 .gallery-ui { position: fixed; bottom: 25px; left: 50%; translate: -50% 0; text-align: center; z-index: 3; color: #71677d; width: max-content; max-width: 95vw; }
 .gallery-ui p { margin: 0 0 9px; font: italic 22px/1.4 Georgia, serif; }
 .gallery-ui .gallery-hint { font: 11px/1.5 system-ui, sans-serif; }
@@ -10,3 +12,33 @@
 .gallery-keyboard button:focus-visible { clip-path: none; width: auto; height: auto; max-width: 75vw; padding: 8px 14px; top: 22px; left: 22px; z-index: 7; }
 .explore-back { position: fixed; top: 30px; left: 32px; z-index: 7; padding: 10px 16px; }
 @media (max-width: 760px) { .explore-back { left: 15px; top: 20px; } .gallery-ui { bottom: 18px; } }
+
+/* Image-only navigation. The absolute caption never changes layout. */
+button.story-navigation { display: block; width: 80px; height: 80px; padding: 0; border: 0; border-radius: 8px; background: none; box-shadow: none; backdrop-filter: none; cursor: pointer; overflow: visible; }
+button.story-navigation:hover { background: none; }
+button.story-navigation .story-art { position: relative; display: block; width: 80px; height: 80px; pointer-events: none; opacity: 1; transition: transform 250ms ease, opacity 250ms ease; }
+button.story-navigation img { position: absolute; display: block; height: auto; max-width: none; pointer-events: none; }
+button.story-navigation .story-label { position: absolute; display: block; top: 86px; width: 150px; color: #71647e; font: 13px/1.4 Georgia, 'Times New Roman', serif; text-align: center; opacity: 0; transform: translateY(-3px); pointer-events: none; transition: opacity 250ms ease, transform 250ms ease; }
+button.story-journey .story-label { left: 50%; translate: -50% 0; width: 124px; }
+button.story-scrapbook .story-label { left: 50%; translate: -50% 0; width: 190px; }
+button.story-navigation:focus-visible { outline: 2px solid #9b8ba7; outline-offset: 5px; }
+button.story-navigation:focus-visible .story-art { transform: translateY(-3px) scale(1.05); opacity: 1; }
+button.story-navigation:focus-visible .story-label { opacity: 1; transform: translateY(0); }
+
+button.story-navigation.is-pointer-hover .story-art { transform: translateY(-3px) scale(1.05); opacity: 1; }
+button.story-navigation.is-pointer-hover .story-label { opacity: 1; transform: translateY(0); }
+@media (prefers-reduced-motion: reduce) {
+  button.story-navigation .story-art, button.story-navigation .story-label { transition: none; }
+  button.story-navigation:is(.is-pointer-hover, :focus-visible) .story-art { transform: none; }
+}
+
+/* Journey shares the tools' x=68px axis; inward positioning is secondary. */
+button.story-journey { left: 28px; top: 46px; }
+button.story-scrapbook { right: 64px; top: 46px; }
+button.story-navigation .story-label { top: 68px; font-size: 12px; z-index: 1; }
+@media (max-width: 1100px) {
+  button.story-journey { left: 0; top: 8px; }
+  button.story-scrapbook { right: 20px; top: 8px; }
+  button.story-journey .story-label { left: 8px; translate: none; }
+  button.story-scrapbook .story-label { left: auto; right: -8px; translate: none; }
+}

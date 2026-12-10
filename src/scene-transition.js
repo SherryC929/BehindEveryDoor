@@ -1,13 +1,16 @@
+import { audioManager } from './audio-manager.js';
 let moving = false;
 const reduced = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const mask = () => document.querySelector('#scene-transition');
 export async function coverScene() {
   if (moving) return false;
   moving = true;
+  audioManager.stopEncounter();
+  const silence = audioManager.leaveGallery();
   const overlay = mask();
-  if (!overlay) return true;
+  if (!overlay) { await silence; return true; }
   overlay.hidden = false;
-  await overlay.animate([{ opacity: 0 }, { opacity: 1 }], { duration: reduced() ? 0 : 250, fill: 'forwards', easing: 'ease-in-out' }).finished;
+  await Promise.all([silence, overlay.animate([{ opacity: 0 }, { opacity: 1 }], { duration: reduced() ? 0 : 250, fill: 'forwards', easing: 'ease-in-out' }).finished]);
   document.documentElement.classList.add('scene-loading');
   return true;
 }

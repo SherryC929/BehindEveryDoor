@@ -14,9 +14,7 @@ export function setupReflectionMode({ camera, controls, panel, getCharacter, can
   const surface = panel.querySelector('.panel-surface');
   const views = { encounter, stickers, notes, questions };
   const viewKey = value => value === 'encounter' ? 'encounter' : value === 'questions' ? 'conversation' : 'reflection';
-  const footer = document.querySelector('footer');
   const toggle = document.querySelector('#toggle');
-  const originalHint = footer.querySelector('p');
   const modeHint = document.querySelector('#reflection-hint');
   let mode = 'encounter';
   let busy = false;
@@ -31,7 +29,6 @@ export function setupReflectionMode({ camera, controls, panel, getCharacter, can
   function hints() {
     const reflecting = mode !== 'encounter';
     toggle.hidden = reflecting;
-    originalHint.hidden = reflecting;
     modeHint.hidden = !reflecting || mode === 'questions';
     modeHint.textContent = mode === 'stickers' ? 'Drag a sticker onto the door.' : 'Leave a little piece of your thoughts here.';
     back.hidden = !reflecting;

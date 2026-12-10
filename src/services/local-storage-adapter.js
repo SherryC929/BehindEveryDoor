@@ -1,6 +1,5 @@
 import { StorageAdapter } from './storage-adapter.js';
 export const STORAGE_KEY = 'behindEveryDoor:interactionData:v1';
-export const LEGACY_KEY = 'behindEveryDoor:savedOccupations:v1';
 export class LocalStorageAdapter extends StorageAdapter {
   constructor(provider = () => globalThis.localStorage) { super(); this.provider = provider; this.blocked = false; }
   async load() {
@@ -16,10 +15,6 @@ export class LocalStorageAdapter extends StorageAdapter {
       this.blocked = true;
       throw error;
     }
-  }
-  async legacyFavorites() {
-    try { const ids = JSON.parse(this.provider().getItem(LEGACY_KEY) || '[]'); return Array.isArray(ids) ? [...new Set(ids.filter(id => typeof id === 'string' && id.trim()).map(id => id.trim()))] : []; }
-    catch { return []; }
   }
   async save(data) {
     if (this.blocked) throw Error('Original stored data is protected; changes are session-only');
